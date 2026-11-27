@@ -1,0 +1,138 @@
+# Gameplay
+
+## Objetivo
+
+Descrever como o jogo carrega os arquivos, julga os toques, calibra a latência
+e mostra o resultado.
+
+## Audiência
+
+- **Devs** que mudam regras de jogo ou telas.
+- **Agentes de IA** que precisam dos valores exatos de cada regra.
+
+---
+
+## Tela inicial
+
+- O jogador escolhe um arquivo de áudio (qualquer formato que o navegador
+  decodifique) e um chart.
+- **Jogar** só habilita com o áudio decodificado e o chart válido, inclusive
+  dentro da duração do áudio ([`chart-format.md`](./chart-format.md)).
+- Erros aparecem em lista. Um áudio ilegível mostra "Não foi possível ler este áudio".
+- **Criar chart** habilita quando o áudio está pronto, com ou sem chart
+  ([`chart-editor.md`](./chart-editor.md)).
+- O disco de vinil gira quando dá para jogar.
+
+## Teclas
+
+O jogo classifica pelo `KeyboardEvent.key`:
+- `a`–`z` (maiúscula ou minúscula) são vocal;
+- `1`–`7` (fileira ou teclado numérico) são notas;
+- qualquer outra tecla é ignorada, e também a repetição automática e as teclas
+  com Ctrl, Alt ou Meta.
+
+Vale a letra que o teclado produz, não a posição física, então funciona em
+ABNT2 e AZERTY.
+
+## Julgamento
+
+| Regra | Valor |
+| --- | --- |
+| Perfect | `\|Δ\| ≤ 50 ms` |
+| Good | `50 < \|Δ\| ≤ 100 ms` |
+| Miss | input não julgado quando o tempo passa de `timeMs + 100 ms` |
+| Toque perdido | tecla válida sem input de mesma tecla na janela de ±100 ms |
+
+- **Qual input um toque julga:** o input **não julgado** de mesma tecla, com
+  menor `timeMs`, dentro de ±100 ms. Letra e número no mesmo instante são
+  julgados de forma independente.
+- **Tempo usado:** `tempo de jogo − offset`.
+- **Combo:** soma 1 em Perfect ou Good e zera em Miss ou toque perdido.
+- **Acurácia:** `(Perfect + 0,5 × Good) / julgados × 100`, com uma casa
+  decimal. Vale 0 sem julgados. O toque perdido não entra na acurácia.
+
+## Partida
+
+- Há uma contagem de 1500 ms antes do áudio. O tempo de jogo vai de `início − 1500` até o início.
+- **Pista horizontal:** tudo corre da direita para a esquerda até uma linha de
+  acerto vertical, no extremo esquerdo da pista.
+  - **Layout**, da esquerda para a direita: a coluna de teclas, a linha de
+    acerto e a pista. De cima para baixo, a pista tem a faixa da letra (duas
+    alturas) e as linhas de nota, com o agudo em cima
+    como num piano roll (7/B logo abaixo da letra, 1/C embaixo). O que passa da linha de
+    acerto é cortado.
+  - **Posição:** um input de tempo `T` fica em
+    `x = xAcerto + (T − t) / 1500 × (xDireita − xAcerto)`. Ele entra pela borda
+    direita 1500 ms antes e cruza a linha de acerto em `T`.
+  - **Palavras:** as de input aparecem inteiras, em branco, e só a letra da tecla
+    fica em âmbar. A letra da tecla é a primeira letra `a`–`z` do texto original,
+    depois de remover acentos (o `c` de `'cause`, o `É` de `Ébrio`), e o centro
+    dela é o ponto que cruza a linha. As palavras sem input andam coladas na
+    palavra de input anterior, em branco esmaecido. As que vêm antes da primeira
+    palavra de input da música andam com ela.
+  - **Zigue-zague:** cada grupo de palavras vai para a altura de cima, a menos
+    que fique a menos de 12 px do último grupo dela; aí vai para a de baixo. Se
+    não couber em nenhuma, vai para a altura cujo último grupo termina antes, e
+    pode sobrepor.
+  - **Notas:** pílulas laranja de largura fixa, centradas no tempo, na linha da tecla.
+  - **Julgamento na pista:**
+    - notas acertadas somem; notas com Miss ficam esmaecidas;
+    - numa palavra acertada, a letra assume a cor do julgamento e a palavra esmaece;
+    - numa palavra com Miss, ela fica inteira na cor de Miss.
+  - **Grade:** linhas verticais correm junto. Num chart com `tempo`, caem nas
+    batidas (fortes no início de cada compasso). Sem `tempo`, caem a cada
+    500 ms, fortes a cada 2000 ms.
+  - **Coluna de teclas:** a célula da letra mostra `A–Z` e, enquanto uma letra
+    está apertada, acende e mostra essa letra. As células 1–7 mostram o número e
+    a nota (C a B). Toda célula pisca na cor do julgamento ao ser apertada.
+  - `lines[].startMs` não é usado no jogo.
+- **Feedback:** numa barra acima da pista, o julgamento aparece por ~400 ms,
+  alinhado à linha de acerto, e o combo fica visível a partir de 2, ao lado da acurácia.
+- **Progresso:** `t / duração`, entre 0 e 100%.
+- **Pausa:**
+  - Esc pausa e retoma;
+  - perder o foco da janela pausa;
+  - na pausa as teclas de jogo são ignoradas;
+  - o menu tem Continuar, Reiniciar e Sair.
+- **Fim:** quando o áudio termina, os inputs restantes viram Miss e a tela de
+  resultado mostra as contagens, a acurácia (num VU meter) e o combo máximo.
+  Não há tolerância depois do fim: com offset positivo, um input nos últimos
+  `offset + 100 ms` pode não ser alcançável.
+
+## Offset e calibração
+
+- **Offset:** global, inteiro de −300 a +300 ms, salvo em `localStorage`
+  (`soundstep.offsetMs`). Se o valor salvo estiver ausente ou inválido, vale 0.
+  Valores fora da faixa são limitados ao salvar.
+- **Calibração:**
+  - toca 16 cliques a cada 500 ms, e os 4 primeiros (mais agudos) são aquecimento;
+  - cada toque de espaço é pareado com o clique mais próximo, e são descartados
+    os toques a mais de 250 ms de qualquer clique e os pareados com o aquecimento;
+  - o offset proposto é a mediana dos desvios, arredondada;
+  - com menos de 8 toques válidos, mostra "Poucos toques válidos, tente de novo";
+  - o jogador confirma ou descarta o valor proposto.
+
+## Testar do cursor
+
+O jogo também pode começar numa posição `P`, quando chamado pelo editor:
+- o áudio começa em `P`;
+- inputs anteriores a `P` não contam;
+- palavras ainda sem tempo no rascunho aparecem como palavras sem input (sem
+  destaque, coladas na anterior) e não contam;
+- o resultado oferece **Voltar ao editor**;
+- Pausa → Sair leva ao resultado com as contagens até ali.
+
+---
+
+## Referências
+
+- Julgamento: [`src/core/judge.ts`](../../../src/core/judge.ts)
+- Teclas: [`src/core/keys.ts`](../../../src/core/keys.ts)
+- Relógio: [`src/core/clock.ts`](../../../src/core/clock.ts)
+- Offset: [`src/core/offset.ts`](../../../src/core/offset.ts)
+- Calibração: [`src/core/calibration.ts`](../../../src/core/calibration.ts)
+- Estado da tela inicial: [`src/core/setup.ts`](../../../src/core/setup.ts)
+- Tela de jogo: [`src/components/screens/GameScreen.vue`](../../../src/components/screens/GameScreen.vue)
+- Posição na pista, grupos de palavras e zigue-zague: [`src/core/lane.ts`](../../../src/core/lane.ts)
+- Linha de cada input e letra destacada: [`src/core/roll.ts`](../../../src/core/roll.ts)
+- Pista: [`src/components/game/Lane.vue`](../../../src/components/game/Lane.vue)

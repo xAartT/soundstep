@@ -1,0 +1,33 @@
+{
+  "formatVersion": 1,
+  "meta": { "title": "Exemplo", "artist": "—", "creator": "soundstep" },
+  "lines": [
+    {
+      "startMs": 0,
+      "words": [
+        { "text": "Walking", "input": true, "timeMs": 2000 },
+        { "text": "down", "input": true, "timeMs": 2500 },
+        { "text": "the", "input": false },
+        { "text": "street", "input": true, "timeMs": 3000 }
+      ]
+    },
+    {
+      "startMs": 3600,
+      "words": [
+        { "text": "Lights", "input": true, "timeMs": 4000 },
+        { "text": "are", "input": false },
+        { "text": "on", "input": true, "timeMs": 4750 },
+        { "text": "tonight", "input": true, "timeMs": 5250 }
+      ]
+    }
+  ],
+  "notes": [
+    { "lane": 1, "timeMs": 6000 },
+    { "lane": 3, "timeMs": 6500 },
+    { "lane": 5, "timeMs": 7000 },
+    { "lane": 3, "timeMs": 7500 },
+    { "lane": 1, "timeMs": 8000 },
+    { "lane": 5, "timeMs": 8000 },
+    { "lane": 7, "timeMs": 9000 }
+  ]
+}

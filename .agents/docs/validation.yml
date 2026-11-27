@@ -1,0 +1,9 @@
+# Verificação antes de concluir uma mudança.
+# TODO: o projeto ainda não tem formatador nem linter configurados.
+pre_commit:
+  - id: typecheck
+    check: npx vue-tsc --noEmit
+  - id: test
+    check: npm test
+
+max_fix_iterations: 2

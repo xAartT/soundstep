@@ -1,0 +1,63 @@
+:root {
+  --font-display: 'Shrikhand', 'Cooper Black', Georgia, serif;
+  --font-text: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --surface: color-mix(in srgb, var(--text) 5%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 14%, transparent);
+  --dim: color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+kbd {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9em;
+  padding: 0 0.4em;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
