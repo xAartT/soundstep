@@ -33,7 +33,8 @@ Definir o JSON que o jogo lê e o editor exporta, e as regras de validação.
 
 - **Tempos** em ms a partir do início do áudio, com número ≥ 0.
 - **`lines[].startMs`**: início da linha. É obrigatório no formato e calculado
-  pelo editor, mas o jogo atual não o usa.
+  pelo editor. A partida não o usa; o Modo Treino o usa para delimitar o trecho
+  ([`gameplay.md`](./gameplay.md#modo-treino)).
 - **`words[].input`**:
   - `true` faz a palavra gerar um input vocal em `timeMs`, que nesse caso é obrigatório;
   - `false` só mostra a palavra, e `timeMs` é ignorado.

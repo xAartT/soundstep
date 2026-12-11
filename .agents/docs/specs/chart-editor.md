@@ -135,7 +135,7 @@ metrônomo, e o editor funciona como descrito no resto do documento.
 ## Início das linhas
 
 O `startMs` de cada linha é calculado na exportação, porque o formato o exige
-(o jogo não o usa). `F` é o primeiro tempo de
+(e o Modo Treino delimita trechos por ele). `F` é o primeiro tempo de
 input da linha e `Lant` é o último tempo de input de qualquer linha anterior:
 
 - linha com tempo: `max(0, F − 1500, min(Lant + 200, F))`;

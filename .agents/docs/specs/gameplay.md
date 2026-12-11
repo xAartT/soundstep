@@ -21,6 +21,9 @@ e mostra o resultado.
 - Erros aparecem em lista. Um áudio ilegível mostra "Não foi possível ler este áudio".
 - **Criar chart** habilita quando o áudio está pronto, com ou sem chart
   ([`chart-editor.md`](./chart-editor.md)).
+- **Treinar** habilita nas mesmas condições de Jogar e com ao menos uma linha de
+  letra no chart. Sem linhas, fica desabilitado com o aviso "O treino escolhe
+  trechos pelas linhas da letra" ([Modo Treino](#modo-treino)).
 - O disco de vinil gira quando dá para jogar.
 - O interruptor **Metrônomo** começa desligado e fica salvo em `localStorage`
   (`soundstep.metronome`; valor ausente ou diferente de `true` vale desligado).
@@ -98,7 +101,8 @@ ABNT2 e AZERTY.
   - **Coluna de teclas:** a célula da letra mostra `A–Z` e, enquanto uma letra
     está apertada, acende e mostra essa letra. As células 1–7 mostram o número e
     a nota (C a B). Toda célula pisca na cor do julgamento ao ser apertada.
-  - `lines[].startMs` não é usado no jogo.
+  - `lines[].startMs` não é usado na partida, só para definir o trecho no
+    [Modo Treino](#modo-treino).
 - **Feedback:** numa barra acima da pista, o julgamento aparece por ~400 ms,
   alinhado à linha de acerto, e o combo fica visível a partir de 2, ao lado da acurácia.
 - **Progresso:** `t / duração`, entre 0 e 100%.
@@ -135,6 +139,38 @@ O jogo também pode começar numa posição `P`, quando chamado pelo editor:
 - o resultado oferece **Voltar ao editor**;
 - Pausa → Sair leva ao resultado com as contagens até ali.
 
+## Modo Treino
+
+Repete um trecho da música em loop, opcionalmente mais devagar.
+
+- **Escolha:** a tela de treino lista as linhas da letra (número, texto e
+  `startMs` em `m:ss`). O jogador escolhe **Da linha** e **Até a linha**
+  (começam na linha 1) e a velocidade: 50%, 70% (padrão), 85% ou 100%. Mudar
+  uma das linhas para além da outra leva a outra junto. Nada disso é salvo.
+- **Trecho** das linhas `i` a `j`: de `A` = `startMs` da linha `i` até
+  `B` = `startMs` da linha `j + 1`, ou a duração do áudio se `j` for a última.
+  - Contam as palavras e notas com `timeMs` em `[A, B)`, inclusive o
+    instrumental até a próxima linha. Palavras das linhas escolhidas fora disso
+    aparecem sem input.
+  - Com `B ≤ A`, **Começar** fica desabilitado com "Este trecho não tem duração".
+- **Velocidade `v`:** só o áudio desacelera (com o tom mais grave). O jogo corre
+  em tempo real sobre a música desacelerada: um input em `T` cruza a linha de
+  acerto `(T − A) / v` ms depois que `A` toca.
+  - As janelas de julgamento e o offset continuam em ms reais.
+  - A pista anda na velocidade de sempre, então os inputs ficam mais espaçados.
+  - O metrônomo, se ligado, clica nos tempos da música desacelerada.
+- **Voltas:**
+  - cada volta tem a contagem de 1500 ms e toca a partir de `A`;
+  - termina 100 ms reais depois de `B`, ou no fim do áudio, e os inputs não
+    julgados viram Miss;
+  - a próxima começa sozinha, com combo e contagens zerados, sem tela de
+    resultado.
+- **Resultado:** na contagem aparece o resultado da volta anterior (acurácia,
+  Perfect, Good e Miss). O HUD mostra a velocidade, a volta atual e a melhor
+  acurácia entre as voltas terminadas.
+- **Pausa:** Continuar, **Recomeçar volta** (descarta a volta atual), **Trocar
+  trecho** (volta à escolha, mantendo linhas e velocidade) e Sair (tela inicial).
+
 ---
 
 ## Referências
@@ -148,6 +184,8 @@ O jogo também pode começar numa posição `P`, quando chamado pelo editor:
 - Clique sintetizado: [`src/platform.ts`](../../../src/platform.ts)
 - Estado da tela inicial: [`src/core/setup.ts`](../../../src/core/setup.ts)
 - Tela de jogo: [`src/components/screens/GameScreen.vue`](../../../src/components/screens/GameScreen.vue)
+- Modo Treino (trecho, chart da volta em tempo real, fim da volta): [`src/core/training.ts`](../../../src/core/training.ts)
+- Tela de escolha do treino: [`src/components/screens/TrainingScreen.vue`](../../../src/components/screens/TrainingScreen.vue)
 - Posição na pista, grupos de palavras e zigue-zague: [`src/core/lane.ts`](../../../src/core/lane.ts)
 - Linha de cada input e letra destacada: [`src/core/roll.ts`](../../../src/core/roll.ts)
 - Pista: [`src/components/game/Lane.vue`](../../../src/components/game/Lane.vue)

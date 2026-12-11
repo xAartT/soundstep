@@ -47,7 +47,7 @@ visão completa do produto, que vai além do protótipo, está em
 | Domínio | Foco | Doc |
 | --- | --- | --- |
 | Formato do chart | JSON v1, validação, regras da tecla vocal | [`specs/chart-format.md`](./specs/chart-format.md) |
-| Gameplay | Carregar arquivos, jogar, julgar, calibrar, resultado | [`specs/gameplay.md`](./specs/gameplay.md) |
+| Gameplay | Carregar arquivos, jogar, julgar, calibrar, resultado, Modo Treino | [`specs/gameplay.md`](./specs/gameplay.md) |
 | Editor de charts | Letra, gravação por camada, timeline, exportação, teste | [`specs/chart-editor.md`](./specs/chart-editor.md) |
 
 ## Glossário
@@ -63,6 +63,7 @@ visão completa do produto, que vai além do protótipo, está em
 | Rascunho | Versão editável do chart no editor, que admite palavras sem tempo |
 | Passada | Uma gravação de uma camada (vocal ou notas) a partir do cursor |
 | Tempo | Andamento opcional do chart: BPM, início do compasso 1 e fórmula de compasso |
+| Trecho / volta | No Modo Treino, as linhas escolhidas da letra e cada repetição delas em loop |
 | Grade / encaixe | Subdivisão do compasso (1/4, 1/8, 1/16, 1/8T) para a qual o editor leva os tempos quando há BPM |
 
 ## Paleta
