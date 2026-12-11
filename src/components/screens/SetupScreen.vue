@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { metronomeHint } from '../../core/metronome'
+import { trainingAvailability } from '../../core/training'
 import type { AudioState, SetupStatus } from '../../core/setup'
 import type { Chart } from '../../core/types'
 import FileSlot from '../ui/FileSlot.vue'
@@ -27,10 +28,12 @@ const emit = defineEmits<{
   metronomeChange: [on: boolean]
   calibrate: []
   play: []
+  train: []
   editor: []
 }>()
 
 const tempoHint = computed(() => metronomeHint(props.chart))
+const training = computed(() => trainingAvailability(props.status.canPlay, props.chart))
 const audioSlot = computed(() => (props.audioState === 'none' ? 'empty' : props.audioState))
 const chartSlot = computed(() => (!props.chartName ? 'empty' : props.chartInvalid ? 'error' : 'ready'))
 const chartDetail = computed(() => {
@@ -108,10 +111,14 @@ const chartDetail = computed(() => {
           <TransportButton icon="play" size="large" :disabled="!status.canPlay" @click="emit('play')">
             Jogar
           </TransportButton>
-          <TransportButton variant="quiet" size="large" :disabled="!canEdit" @click="emit('editor')">
+          <TransportButton variant="quiet" size="large" :disabled="!training.enabled" @click="emit('train')">
+            Treinar
+          </TransportButton>
+          <TransportButton variant="quiet" :disabled="!canEdit" @click="emit('editor')">
             Criar chart
           </TransportButton>
         </div>
+        <p v-if="training.hint" class="dim hint">{{ training.hint }}</p>
         <p v-if="!canEdit" class="dim hint">Para criar um chart, escolha a música primeiro.</p>
       </div>
     </section>
@@ -214,6 +221,7 @@ const chartDetail = computed(() => {
   margin-top: 1.5rem;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
 }
 .keys {

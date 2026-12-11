@@ -9,6 +9,16 @@ import type { Draft } from './core/editor/types'
 import { loadMetronome, saveMetronome } from './core/metronome'
 import { loadOffset, saveOffset } from './core/offset'
 import { setupStatus, type AudioState } from './core/setup'
+import {
+  bestAccuracy,
+  DEFAULT_TRAINING_SPEED,
+  initialRange,
+  lapChart,
+  lapEndMs,
+  trainingAvailability,
+  trainingSection,
+  type LineRange,
+} from './core/training'
 import type { Chart, ParseResult, Stats } from './core/types'
 import { audioContext, safeStorage } from './platform'
 import type { EditorSession } from './components/editor/session'
@@ -18,8 +28,9 @@ import GameScreen from './components/screens/GameScreen.vue'
 import ResultsScreen from './components/screens/ResultsScreen.vue'
 import EditorScreen from './components/screens/EditorScreen.vue'
 import EditorStartScreen from './components/screens/EditorStartScreen.vue'
+import TrainingScreen from './components/screens/TrainingScreen.vue'
 
-type Screen = 'setup' | 'calibration' | 'game' | 'results' | 'editor-start' | 'editor'
+type Screen = 'setup' | 'calibration' | 'game' | 'results' | 'editor-start' | 'editor' | 'training-setup' | 'training'
 
 const screen = ref<Screen>('setup')
 const audioState = ref<AudioState>('none')
@@ -100,6 +111,50 @@ function onGameExit(stats: Stats) {
   else screen.value = 'setup'
 }
 
+// --- Treino ------------------------------------------------------------------
+
+const trainingRange = ref<LineRange>(initialRange())
+const trainingSpeed = ref<number>(DEFAULT_TRAINING_SPEED)
+/** Resultados das voltas terminadas no treino atual. */
+const laps = shallowRef<Stats[]>([])
+const lapId = ref(0)
+const durationMs = computed(() => (buffer.value ? buffer.value.duration * 1000 : 0))
+
+const lap = computed(() => {
+  if (!chart.value) return null
+  const section = trainingSection(chart.value, trainingRange.value, durationMs.value)
+  if (!section) return null
+  return {
+    section,
+    chart: lapChart(chart.value, trainingRange.value, section, trainingSpeed.value),
+    endMs: lapEndMs(section, trainingSpeed.value, durationMs.value),
+    info: {
+      lap: laps.value.length + 1,
+      speed: trainingSpeed.value,
+      best: bestAccuracy(laps.value),
+      previous: laps.value.at(-1) ?? null,
+    },
+  }
+})
+
+function openTraining() {
+  if (!trainingAvailability(status.value.canPlay, chart.value).enabled) return
+  if (trainingRange.value.to >= (chart.value?.lines.length ?? 0)) trainingRange.value = initialRange()
+  screen.value = 'training-setup'
+}
+
+function startTraining() {
+  if (!lap.value) return
+  laps.value = []
+  lapId.value++
+  screen.value = 'training'
+}
+
+function onLapDone(stats: Stats) {
+  laps.value = [...laps.value, stats]
+  lapId.value++
+}
+
 // --- Editor ------------------------------------------------------------------
 
 function openEditor() {
@@ -145,6 +200,7 @@ function backToEditor() {
     @metronome-change="onMetronomeChange"
     @calibrate="screen = 'calibration'"
     @play="play"
+    @train="openTraining"
     @editor="openEditor"
   />
   <CalibrationScreen v-else-if="screen === 'calibration'" :ctx="audioContext()" @done="onCalibrationDone" />
@@ -160,6 +216,35 @@ function backToEditor() {
     @finished="onFinished"
     @restart="replay"
     @exit="onGameExit"
+  />
+  <TrainingScreen
+    v-else-if="screen === 'training-setup' && chart"
+    :chart="chart"
+    :duration-ms="durationMs"
+    :range="trainingRange"
+    :speed="trainingSpeed"
+    @range="trainingRange = $event"
+    @speed="trainingSpeed = $event"
+    @start="startTraining"
+    @back="screen = 'setup'"
+  />
+  <GameScreen
+    v-else-if="screen === 'training' && buffer && lap"
+    :key="`lap-${lapId}`"
+    :ctx="audioContext()"
+    :buffer="buffer"
+    :chart="lap.chart"
+    :offset="offset"
+    :start-ms="0"
+    :audio-offset-ms="lap.section.fromMs"
+    :playback-rate="trainingSpeed"
+    :end-ms="lap.endMs"
+    :metronome="metronome"
+    :training="lap.info"
+    @finished="onLapDone"
+    @restart="lapId++"
+    @change-section="screen = 'training-setup'"
+    @exit="screen = 'setup'"
   />
   <ResultsScreen
     v-else-if="screen === 'results' && lastStats"

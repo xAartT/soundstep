@@ -10,6 +10,7 @@ import { ClickScheduler } from '../../core/metronome'
 import { judgedTime } from '../../core/offset'
 import { progressPercent } from '../../core/progress'
 import type { Chart, JudgeEvent, Judgment, Stats } from '../../core/types'
+import type { TrainingLap } from './training'
 import { cancelClick, scheduleClick } from '../../platform'
 import JudgmentFlash from '../game/JudgmentFlash.vue'
 import Lane from '../game/Lane.vue'
@@ -25,12 +26,21 @@ const props = defineProps<{
   startMs?: number
   /** Toca o metrônomo (só em chart com tempo). */
   metronome?: boolean
+  /** Ponto do arquivo de áudio que toca em `startMs` (padrão: o próprio startMs). */
+  audioOffsetMs?: number
+  /** Velocidade do áudio (o tom muda junto). */
+  playbackRate?: number
+  /** Tempo de jogo em que a partida termina (padrão: fim do áudio). */
+  endMs?: number
+  /** Volta do Modo Treino; muda o HUD e o menu de pausa. */
+  training?: TrainingLap
 }>()
 
 const emit = defineEmits<{
   finished: [stats: Stats]
   restart: []
   exit: [stats: Stats]
+  changeSection: []
 }>()
 
 const FEEDBACK_MS = 400
@@ -43,7 +53,8 @@ const notes = inputs.filter((i) => i.kind === 'note')
 const groups = groupWords(props.chart, buildInputs(props.chart))
 const judge = new Judge(inputs)
 const clock = new GameClock(() => props.ctx.currentTime)
-const durationMs = props.buffer.duration * 1000
+const durationMs = props.endMs ?? props.buffer.duration * 1000
+const percent = (n: number) => `${n.toFixed(1)}%`
 
 const now = ref(startMs - LEAD_IN_SEC * 1000)
 const paused = ref(false)
@@ -169,10 +180,11 @@ function frame() {
   })
 }
 
-function leave(action: 'restart' | 'exit') {
+function leave(action: 'restart' | 'exit' | 'changeSection') {
   ended = true
   clicks?.stop()
   if (action === 'restart') emit('restart')
+  else if (action === 'changeSection') emit('changeSection')
   else emit('exit', judge.stats())
 }
 
@@ -185,8 +197,9 @@ onMounted(async () => {
   clock.start(startMs)
   source = props.ctx.createBufferSource()
   source.buffer = props.buffer
+  source.playbackRate.value = props.playbackRate ?? 1
   source.connect(props.ctx.destination)
-  source.start(t0 + LEAD_IN_SEC, startMs / 1000)
+  source.start(t0 + LEAD_IN_SEC, (props.audioOffsetMs ?? startMs) / 1000)
   if (props.metronome && props.chart.tempo) {
     // Os cliques seguem o áudio: a posição startMs toca em t0 + LEAD_IN_SEC, sem desconto do offset.
     clicks = new ClickScheduler(
@@ -225,12 +238,25 @@ onBeforeUnmount(() => {
         <span class="combo-n">{{ stats.combo }}</span>
         <span class="dim">em sequência</span>
       </div>
-      <span class="acc dim">{{ stats.accuracy.toFixed(1) }}%</span>
+      <div v-if="training" class="lap dim">
+        <span>Treino a {{ Math.round(training.speed * 100) }}%</span>
+        <span>Volta {{ training.lap }}</span>
+        <span v-if="training.best !== null">Melhor {{ percent(training.best) }}</span>
+      </div>
+      <span class="acc dim" :class="{ alone: !training }">{{ stats.accuracy.toFixed(1) }}%</span>
     </header>
 
     <section class="stage">
       <Lane ref="lane" />
-      <div v-if="countdown > 0" class="countdown">{{ countdown }}</div>
+      <div v-if="countdown > 0" class="countdown">
+        <span>{{ countdown }}</span>
+        <p v-if="training?.previous" class="previous">
+          <strong>Volta {{ training.lap - 1 }}: {{ percent(training.previous.accuracy) }}</strong>
+          <span>{{ training.previous.perfect }} Perfect</span>
+          <span>{{ training.previous.good }} Good</span>
+          <span>{{ training.previous.miss }} Miss</span>
+        </p>
+      </div>
     </section>
 
     <ProgressTrack :percent="progress" />
@@ -239,7 +265,10 @@ onBeforeUnmount(() => {
       <div class="pause-menu">
         <h2>Pausa</h2>
         <TransportButton icon="play" @click="togglePause">Continuar</TransportButton>
-        <TransportButton icon="restart" variant="quiet" @click="leave('restart')">Reiniciar</TransportButton>
+        <TransportButton icon="restart" variant="quiet" @click="leave('restart')">
+          {{ training ? 'Recomeçar volta' : 'Reiniciar' }}
+        </TransportButton>
+        <TransportButton v-if="training" variant="quiet" @click="leave('changeSection')">Trocar trecho</TransportButton>
         <TransportButton icon="stop" variant="quiet" @click="leave('exit')">Sair</TransportButton>
       </div>
     </div>
@@ -284,8 +313,16 @@ onBeforeUnmount(() => {
 .combo.off {
   visibility: hidden;
 }
-.acc {
+.lap {
   margin-left: auto;
+  display: flex;
+  gap: 1rem;
+  font-weight: 700;
+}
+.acc.alone {
+  margin-left: auto;
+}
+.acc {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -302,12 +339,31 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
   font-family: var(--font-display);
   font-size: 6rem;
   color: var(--amber);
   text-shadow: 4px 4px 0 var(--crimson);
   pointer-events: none;
+}
+.previous {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  font-family: var(--font-text);
+  font-size: 1.05rem;
+  color: var(--text);
+  text-shadow: none;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.previous strong {
+  color: var(--amber);
 }
 .pause {
   position: fixed;
