@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { metronomeHint } from '../../core/metronome'
 import type { AudioState, SetupStatus } from '../../core/setup'
 import type { Chart } from '../../core/types'
 import FileSlot from '../ui/FileSlot.vue'
@@ -15,6 +16,7 @@ const props = defineProps<{
   chartInvalid: boolean
   status: SetupStatus
   offset: number
+  metronome: boolean
   canEdit: boolean
 }>()
 
@@ -22,11 +24,13 @@ const emit = defineEmits<{
   audioFile: [file: File]
   chartFile: [file: File]
   offsetChange: [value: number]
+  metronomeChange: [on: boolean]
   calibrate: []
   play: []
   editor: []
 }>()
 
+const tempoHint = computed(() => metronomeHint(props.chart))
 const audioSlot = computed(() => (props.audioState === 'none' ? 'empty' : props.audioState))
 const chartSlot = computed(() => (!props.chartName ? 'empty' : props.chartInvalid ? 'error' : 'ready'))
 const chartDetail = computed(() => {
@@ -86,6 +90,18 @@ const chartDetail = computed(() => {
             @commit="emit('offsetChange', $event)"
           />
           <p class="dim hint">Puxe para a direita se você costuma apertar depois do som.</p>
+        </div>
+
+        <div class="metronome">
+          <label class="check">
+            <input
+              type="checkbox"
+              :checked="metronome"
+              @change="emit('metronomeChange', ($event.target as HTMLInputElement).checked)"
+            />
+            Metrônomo
+          </label>
+          <span v-if="tempoHint" class="dim hint">{{ tempoHint }}</span>
         </div>
 
         <div class="actions">
@@ -170,6 +186,25 @@ const chartDetail = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.metronome {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.check input {
+  accent-color: var(--amber);
+  width: 1.05rem;
+  height: 1.05rem;
 }
 .hint {
   margin: 0;

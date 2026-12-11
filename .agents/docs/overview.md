@@ -37,7 +37,7 @@ visão completa do produto, que vai além do protótipo, está em
 - **UI**: Vue 3 + TypeScript, com build pelo Vite ([`src/`](../../src/)).
 - **Desenho do jogo e da timeline**: Canvas 2D.
 - **Áudio e relógio**: Web Audio API. `AudioContext.currentTime` é o relógio do jogo.
-- **Persistência**: `localStorage` (offset de latência e rascunho do editor).
+- **Persistência**: `localStorage` (offset de latência, metrônomo do jogo e rascunho do editor).
 - **Testes**: Vitest, só sobre a lógica pura em [`src/core/`](../../src/core/).
 - **Fontes**: Shrikhand e Atkinson Hyperlegible, pelo Google Fonts
   ([`index.html`](../../index.html)).

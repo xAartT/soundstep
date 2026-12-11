@@ -1,6 +1,6 @@
 # Spec — Metrônomo no jogo
 
-> Spec efêmera (SDD). Fase atual: **1 — Especificação**, aguardando o gate.
+> Spec efêmera (SDD). Fase atual: **3 — Implementação**, aguardando o gate.
 
 ## Objetivo
 
@@ -66,13 +66,26 @@ Permitir que o jogador ouça um metrônomo durante a partida, quando o chart tem
 | Clique sintetizado, sem arquivo | dev |
 | Interruptor na tela inicial, desligado por padrão | dev |
 | Toca também na contagem de entrada | dev |
-| A escolha fica salva no navegador | LLM ⚠ |
-| O acento do tempo 1 é o mesmo do editor (mais agudo) | LLM ⚠ |
-| Os cliques seguem o áudio, sem o desconto do offset | LLM ⚠ |
-| Aviso "Este chart não tem BPM" junto ao interruptor | LLM ⚠ |
-| Na contagem, a grade se estende para antes de 0 ms | LLM ⚠ |
-| O metrônomo do editor não muda (nele, a contagem não clica antes de 0 ms) | LLM ⚠ |
+| A escolha fica salva no navegador | dev |
+| O acento do tempo 1 é o mesmo do editor (mais agudo) | dev |
+| Os cliques seguem o áudio, sem o desconto do offset | dev |
+| Aviso "Este chart não tem BPM" junto ao interruptor | dev |
+| Na contagem, a grade se estende para antes de 0 ms | dev |
+| O metrônomo do editor não muda (nele, a contagem não clica antes de 0 ms) | dev |
 
 ## Tabela CA → teste(s)
 
-*Preenchida na Fase 2.*
+Testes em `src/core/metronome.test.ts`.
+
+| CA | Teste(s) |
+|----|----------|
+| CA-1 | `preferência do metrônomo` › `começa desligado quando não há nada salvo`; `salva e recarrega a escolha: true/false`; `salva na chave soundstep.metronome`; `vale desligado quando o valor salvo é inválido: "%s"` (6 casos) |
+| CA-2 | `cliques do jogo` › `são os mesmos do metrônomo do editor dentro da música`; `tocam um clique por tempo, com acento no tempo 1 do compasso`; `agendamento dos cliques` › `agenda cada clique no instante do áudio em que o tempo cai, desde a contagem de entrada`; `não agenda o mesmo clique duas vezes` |
+| CA-3 | `aviso do interruptor` › `avisa quando o chart carregado não tem BPM`; `não avisa com um chart com BPM nem sem chart`; `cliques do jogo` › `não existem num chart sem BPM`; `agendamento dos cliques` › `não agenda nada num chart sem BPM` |
+| CA-4 | `cliques do jogo` › `contam a entrada nos 1500 ms antes do início: %s` (4 casos); `agendamento dos cliques` › `agenda a partir da posição inicial no Testar do cursor` |
+| CA-5 | `agendamento dos cliques` › `ao parar, cancela os cliques agendados e não agenda mais nenhum` |
+
+**Sem teste automatizado (verificação manual no navegador):**
+- O interruptor na tela inicial (CA-1) e o aviso na tela (CA-3): a lógica está testada; a tela, não (o projeto só testa lógica).
+- A pausa (CA-5): os cliques já agendados param e retomam porque o `AudioContext` inteiro é suspenso; depende do áudio do navegador.
+- O offset não deslocar os cliques (CA-2): o agendador não recebe o offset, então isso vale por construção.

@@ -6,9 +6,11 @@ import { classifyKey } from '../../core/keys'
 import { buildInputs } from '../../core/chart'
 import { playtestInputs } from '../../core/editor/entry'
 import { groupWords } from '../../core/lane'
+import { ClickScheduler } from '../../core/metronome'
 import { judgedTime } from '../../core/offset'
 import { progressPercent } from '../../core/progress'
 import type { Chart, JudgeEvent, Judgment, Stats } from '../../core/types'
+import { cancelClick, scheduleClick } from '../../platform'
 import JudgmentFlash from '../game/JudgmentFlash.vue'
 import Lane from '../game/Lane.vue'
 import ProgressTrack from '../game/ProgressTrack.vue'
@@ -21,6 +23,8 @@ const props = defineProps<{
   offset: number
   /** Posição do áudio onde o jogo começa (Testar do cursor). */
   startMs?: number
+  /** Toca o metrônomo (só em chart com tempo). */
+  metronome?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -30,6 +34,7 @@ const emit = defineEmits<{
 }>()
 
 const FEEDBACK_MS = 400
+const METRONOME_LOOKAHEAD_MS = 250
 
 const startMs = props.startMs ?? 0
 const inputs = playtestInputs(props.chart, startMs)
@@ -50,6 +55,7 @@ const pressed = new Set<number>()
 let pressedLetter: string | null = null
 const flashes = new Map<number, { judgment: Judgment; at: number }>()
 let source: AudioBufferSourceNode | null = null
+let clicks: ClickScheduler<OscillatorNode> | null = null
 let raf = 0
 let feedbackTimer: ReturnType<typeof setTimeout> | undefined
 let feedbackId = 0
@@ -128,6 +134,7 @@ async function togglePause() {
 
 function finish() {
   ended = true
+  clicks?.stop()
   judge.finish()
   stats.value = judge.stats()
   emit('finished', judge.stats())
@@ -136,6 +143,7 @@ function finish() {
 function frame() {
   raf = requestAnimationFrame(frame)
   if (!paused.value && !ended) {
+    clicks?.advance(clock.timeMs())
     const t = gameTime()
     now.value = t
     const misses = judge.advance(t)
@@ -163,6 +171,7 @@ function frame() {
 
 function leave(action: 'restart' | 'exit') {
   ended = true
+  clicks?.stop()
   if (action === 'restart') emit('restart')
   else emit('exit', judge.stats())
 }
@@ -178,6 +187,14 @@ onMounted(async () => {
   source.buffer = props.buffer
   source.connect(props.ctx.destination)
   source.start(t0 + LEAD_IN_SEC, startMs / 1000)
+  if (props.metronome && props.chart.tempo) {
+    // Os cliques seguem o áudio: a posição startMs toca em t0 + LEAD_IN_SEC, sem desconto do offset.
+    clicks = new ClickScheduler(
+      { tempo: props.chart.tempo, startMs, audioStartSec: t0 + LEAD_IN_SEC, lookaheadMs: METRONOME_LOOKAHEAD_MS },
+      { play: (atSec, accent) => scheduleClick(props.ctx, atSec, accent), cancel: cancelClick },
+    )
+    clicks.advance(clock.timeMs())
+  }
   raf = requestAnimationFrame(frame)
 })
 
@@ -187,6 +204,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', onBlur)
   cancelAnimationFrame(raf)
   clearTimeout(feedbackTimer)
+  clicks?.stop()
   try {
     source?.stop()
   } catch {

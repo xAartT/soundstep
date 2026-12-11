@@ -27,7 +27,7 @@ export const safeStorage: StorageLike = {
 }
 
 /** Agenda um clique curto no instante `atSec` do AudioContext. */
-export function scheduleClick(context: AudioContext, atSec: number, accent: boolean): void {
+export function scheduleClick(context: AudioContext, atSec: number, accent: boolean): OscillatorNode {
   const osc = context.createOscillator()
   const gain = context.createGain()
   osc.frequency.value = accent ? 1320 : 880
@@ -37,6 +37,17 @@ export function scheduleClick(context: AudioContext, atSec: number, accent: bool
   osc.connect(gain).connect(context.destination)
   osc.start(atSec)
   osc.stop(atSec + 0.07)
+  return osc
+}
+
+/** Cancela um clique agendado (sem efeito se ele já tocou). */
+export function cancelClick(osc: OscillatorNode): void {
+  try {
+    osc.stop()
+  } catch {
+    // já parado
+  }
+  osc.disconnect()
 }
 
 /** localStorage que lança na falha de escrita (para avisar que o rascunho não foi salvo). */

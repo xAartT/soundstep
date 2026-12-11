@@ -6,6 +6,7 @@ import { canOpenEditor } from './core/editor/entry'
 import { History } from './core/editor/history'
 import { loadDraft, saveDraft } from './core/editor/storage'
 import type { Draft } from './core/editor/types'
+import { loadMetronome, saveMetronome } from './core/metronome'
 import { loadOffset, saveOffset } from './core/offset'
 import { setupStatus, type AudioState } from './core/setup'
 import type { Chart, ParseResult, Stats } from './core/types'
@@ -27,6 +28,7 @@ const buffer = shallowRef<AudioBuffer | null>(null)
 const chartName = ref<string | null>(null)
 const chartResult = shallowRef<ParseResult | null>(null)
 const offset = ref(loadOffset(safeStorage))
+const metronome = ref(loadMetronome(safeStorage))
 const lastStats = shallowRef<Stats | null>(null)
 const runId = ref(0)
 
@@ -64,6 +66,11 @@ async function onChartFile(file: File) {
 
 function onOffsetChange(value: number) {
   offset.value = saveOffset(safeStorage, value)
+}
+
+function onMetronomeChange(on: boolean) {
+  metronome.value = on
+  saveMetronome(safeStorage, on)
 }
 
 function play() {
@@ -130,10 +137,12 @@ function backToEditor() {
     :chart-invalid="chartResult?.ok === false"
     :status="status"
     :offset="offset"
+    :metronome="metronome"
     :can-edit="canOpenEditor(audioState)"
     @audio-file="onAudioFile"
     @chart-file="onChartFile"
     @offset-change="onOffsetChange"
+    @metronome-change="onMetronomeChange"
     @calibrate="screen = 'calibration'"
     @play="play"
     @editor="openEditor"
@@ -147,6 +156,7 @@ function backToEditor() {
     :chart="gameChart"
     :offset="offset"
     :start-ms="playtest?.fromMs ?? 0"
+    :metronome="metronome"
     @finished="onFinished"
     @restart="replay"
     @exit="onGameExit"

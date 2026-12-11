@@ -22,6 +22,9 @@ e mostra o resultado.
 - **Criar chart** habilita quando o áudio está pronto, com ou sem chart
   ([`chart-editor.md`](./chart-editor.md)).
 - O disco de vinil gira quando dá para jogar.
+- O interruptor **Metrônomo** começa desligado e fica salvo em `localStorage`
+  (`soundstep.metronome`; valor ausente ou diferente de `true` vale desligado).
+  Com um chart sem `tempo` carregado, mostra "Este chart não tem BPM".
 
 ## Teclas
 
@@ -54,6 +57,16 @@ ABNT2 e AZERTY.
 ## Partida
 
 - Há uma contagem de 1500 ms antes do áudio. O tempo de jogo vai de `início − 1500` até o início.
+- **Metrônomo:** com o interruptor ligado e um chart com `tempo`, um clique
+  sintetizado toca em cada tempo do compasso, mais agudo no tempo 1 (o mesmo
+  clique do editor).
+  - Os cliques seguem o áudio: a posição `T` da música clica quando ela é
+    ouvida, e o offset de latência não os desloca.
+  - Na contagem também clicam os tempos em `[início − 1500, início)`, com a
+    grade estendida para trás de `firstBeatMs`, inclusive antes de 0 ms.
+  - São agendados 250 ms à frente. Na pausa param com a música; ao terminar,
+    reiniciar ou sair, os já agendados são cancelados.
+  - Sem `tempo` no chart, não toca.
 - **Pista horizontal:** tudo corre da direita para a esquerda até uma linha de
   acerto vertical, no extremo esquerdo da pista.
   - **Layout**, da esquerda para a direita: a coluna de teclas, a linha de
@@ -131,6 +144,8 @@ O jogo também pode começar numa posição `P`, quando chamado pelo editor:
 - Relógio: [`src/core/clock.ts`](../../../src/core/clock.ts)
 - Offset: [`src/core/offset.ts`](../../../src/core/offset.ts)
 - Calibração: [`src/core/calibration.ts`](../../../src/core/calibration.ts)
+- Metrônomo do jogo (preferência, grade com contagem, agendamento): [`src/core/metronome.ts`](../../../src/core/metronome.ts)
+- Clique sintetizado: [`src/platform.ts`](../../../src/platform.ts)
 - Estado da tela inicial: [`src/core/setup.ts`](../../../src/core/setup.ts)
 - Tela de jogo: [`src/components/screens/GameScreen.vue`](../../../src/components/screens/GameScreen.vue)
 - Posição na pista, grupos de palavras e zigue-zague: [`src/core/lane.ts`](../../../src/core/lane.ts)
