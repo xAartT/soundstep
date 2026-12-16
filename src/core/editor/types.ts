@@ -22,6 +22,8 @@ export interface GridSettings {
   division: Division
   snapNotes: boolean
   snapVocal: boolean
+  /** Ausente = ligado. */
+  snapVisual?: boolean
 }
 
 export interface Draft {
@@ -36,6 +38,8 @@ export interface Draft {
 }
 
 export type Layer = 'notes' | 'vocal'
+/** O que pode encaixar na grade. */
+export type SnapTarget = Layer | 'visual'
 
 /** Posição de uma palavra no rascunho. */
 export interface WordRef {

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { draft } from '../editor/fixtures'
 import type { Draft } from '../editor/types'
 import type { GameInput, VisualLayer } from '../types'
-import { addLayer, applyPreset, canAddLayer, moveLayer, removeLayer, updateLayer } from './edit'
+import { insertLayer } from './clips'
+import { applyPreset, canAddLayer, moveLayer, removeLayer, updateLayer } from './edit'
 import { layer } from './fixtures'
 import { VISUAL_PRESETS } from './presets'
 import { beatHint, previewLevels } from './preview'
@@ -15,15 +16,18 @@ const withLayers = (...layers: VisualLayer[]): Draft => ({ ...draft([], [[1, 100
 describe('edição das camadas', () => {
   it('adiciona na frente com os valores padrão, também num rascunho sem visual', () => {
     const added = { type: 'light', reactTo: 'volume', color: 'amber', intensity: 50, speed: 50, scale: 50, opacity: 80, sensitivity: 50 }
-    expect(addLayer(withLayers(a), 'light').visual?.layers).toEqual([a, added])
-    expect(addLayer(draft(), 'light').visual?.layers).toEqual([added])
+    const layersAfter = (d: Draft) => {
+      const result = insertLayer(d, 'light', 0, 60000)
+      return result.ok ? result.draft.visual?.layers : result.message
+    }
+    expect(layersAfter(withLayers(a))).toEqual([a, added])
+    expect(layersAfter(draft())).toEqual([added])
   })
 
-  it('para de adicionar com 6 camadas', () => {
-    expect(canAddLayer(withLayers(a, b, c, a, b))).toBe(true)
-    const full = withLayers(a, b, c, a, b, c)
-    expect(canAddLayer(full)).toBe(false)
-    expect(addLayer(full, 'light').visual?.layers).toHaveLength(6)
+  it('para de adicionar com 16 camadas', () => {
+    const many = (n: number) => withLayers(...Array.from({ length: n }, () => a))
+    expect(canAddLayer(many(15))).toBe(true)
+    expect(canAddLayer(many(16))).toBe(false)
   })
 
   it.each<[string, (d: Draft) => Draft, VisualLayer[]]>([

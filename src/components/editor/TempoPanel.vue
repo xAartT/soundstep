@@ -155,6 +155,15 @@ function setGrid(change: Partial<GridSettings>) {
         Encaixar voz
       </label>
       <label class="check">
+        <input
+          type="checkbox"
+          :checked="grid.snapVisual ?? true"
+          :disabled="disabled"
+          @change="setGrid({ snapVisual: !(grid.snapVisual ?? true) })"
+        />
+        Encaixar visual
+      </label>
+      <label class="check">
         <input type="checkbox" :checked="metronome" @change="emit('metronome', !metronome)" />
         Metrônomo
       </label>

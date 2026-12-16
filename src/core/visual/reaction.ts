@@ -71,6 +71,16 @@ export class JudgmentPulse {
   }
 }
 
+/** Presença 0–1 da camada no instante `tMs`, conforme os trechos dela. */
+export function presenceAt(layer: VisualLayer, tMs: number): number {
+  if (!layer.clips?.length) return 1
+  const clip = layer.clips.find((c) => tMs >= c.startMs && tMs < c.endMs)
+  if (!clip) return 0
+  const entering = clip.fadeInMs > 0 ? (tMs - clip.startMs) / clip.fadeInMs : 1
+  const leaving = clip.fadeOutMs > 0 ? (clip.endMs - tMs) / clip.fadeOutMs : 1
+  return Math.min(1, entering, leaving)
+}
+
 /** Energia 0–1 da camada para o nível da fonte dela. */
 export function layerEnergy(layer: VisualLayer, level: number): number {
   const intensity = layer.intensity / 100

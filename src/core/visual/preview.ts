@@ -30,3 +30,9 @@ export function previewLevels(inputs: GameInput[], tMs: number): { hit: number; 
 export function beatHint(layer: VisualLayer, tempo: Tempo | null): string | null {
   return layer.reactTo === 'beat' && !tempo ? 'Sem BPM, esta camada não reage à batida' : null
 }
+
+/** Aviso da camada que não aparece no instante `tMs`, ou null. */
+export function absentHint(layer: VisualLayer, tMs: number): string | null {
+  const within = !layer.clips?.length || layer.clips.some((c) => tMs >= c.startMs && tMs < c.endMs)
+  return within ? null : 'Não aparece neste ponto da música'
+}

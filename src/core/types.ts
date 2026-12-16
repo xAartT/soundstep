@@ -29,6 +29,14 @@ export type LayerType = 'gradient' | 'spectrum' | 'particles' | 'light'
 export type ReactSource = 'none' | 'bass' | 'mid' | 'treble' | 'volume' | 'beat' | 'hit' | 'miss' | 'combo'
 export type LayerColor = 'amber' | 'orange' | 'flame' | 'crimson' | 'plum'
 
+/** Trecho da música em que a camada aparece: [startMs, endMs), com entrada e saída suaves (0 = corte seco). */
+export interface VisualClip {
+  startMs: number
+  endMs: number
+  fadeInMs: number
+  fadeOutMs: number
+}
+
 /** Camada de efeito visual; os controles numéricos são inteiros de 0 a 100. */
 export interface VisualLayer {
   type: LayerType
@@ -39,6 +47,8 @@ export interface VisualLayer {
   scale: number
   opacity: number
   sensitivity: number
+  /** Em ordem de tempo, sem sobreposição. Ausente = música toda. */
+  clips?: VisualClip[]
 }
 
 /** Efeitos do mapa; a primeira camada fica mais ao fundo. */

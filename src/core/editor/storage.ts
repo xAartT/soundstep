@@ -29,6 +29,7 @@ function readGrid(v: unknown): GridSettings {
     division,
     snapNotes: typeof v.snapNotes === 'boolean' ? v.snapNotes : DEFAULT_GRID.snapNotes,
     snapVocal: typeof v.snapVocal === 'boolean' ? v.snapVocal : DEFAULT_GRID.snapVocal,
+    ...(typeof v.snapVisual === 'boolean' ? { snapVisual: v.snapVisual } : {}),
   }
 }
 

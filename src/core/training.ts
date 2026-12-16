@@ -1,4 +1,4 @@
-import type { Chart, ChartLine, Stats } from './types'
+import type { Chart, ChartLine, Stats, VisualLayer } from './types'
 
 export const TRAINING_SPEEDS = [0.5, 0.7, 0.85, 1] as const
 export type TrainingSpeed = (typeof TRAINING_SPEEDS)[number]
@@ -90,7 +90,21 @@ export function lapChart(chart: Chart, range: LineRange, section: Section, speed
   }))
   const notes = chart.notes.filter((n) => inSection(n.timeMs, section)).map((n) => ({ ...n, timeMs: lap(n.timeMs) }))
   const tempo = chart.tempo && { ...chart.tempo, bpm: chart.tempo.bpm * speed, firstBeatMs: lap(chart.tempo.firstBeatMs) }
-  return { ...chart, ...(tempo ? { tempo } : {}), lines, notes }
+  // Todos os trechos continuam, mesmo os de fora da volta: sem nenhum, a camada valeria para a música toda.
+  const lapLayer = (layer: VisualLayer): VisualLayer =>
+    layer.clips
+      ? {
+          ...layer,
+          clips: layer.clips.map((c) => ({
+            startMs: lap(c.startMs),
+            endMs: lap(c.endMs),
+            fadeInMs: c.fadeInMs / speed,
+            fadeOutMs: c.fadeOutMs / speed,
+          })),
+        }
+      : layer
+  const visual = chart.visual && { layers: chart.visual.layers.map(lapLayer) }
+  return { ...chart, ...(tempo ? { tempo } : {}), ...(visual ? { visual } : {}), lines, notes }
 }
 
 /** Fim da volta, em ms reais a partir do instante em que `A` toca. */

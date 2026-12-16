@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { layerColor } from '../../core/theme'
 import type { ReactSource, Tempo, VisualLayer } from '../../core/types'
 import { FlashLimiter } from '../../core/visual/flash'
-import { bandLevel, beatLevel, layerEnergy, volumeLevel } from '../../core/visual/reaction'
+import { bandLevel, beatLevel, layerEnergy, presenceAt, volumeLevel } from '../../core/visual/reaction'
 import { gradientAt, lightAt, particlesAt, spectrumBars } from '../../core/visual/scene'
 
 export interface EffectsFrame {
@@ -61,7 +61,7 @@ function levelOf(source: ReactSource, frame: EffectsFrame): number {
 const coversScreen = (layer: VisualLayer) => layer.type === 'gradient' || layer.type === 'light'
 
 function limitedEnergies(frame: EffectsFrame): number[] {
-  const energies = props.layers.map((l) => layerEnergy(l, levelOf(l.reactTo, frame)))
+  const energies = props.layers.map((l) => layerEnergy(l, levelOf(l.reactTo, frame)) * presenceAt(l, frame.t))
   const allowed = limiter.limit(
     energies.map((e, i) => (coversScreen(props.layers[i]!) ? e : 0)),
     performance.now(),

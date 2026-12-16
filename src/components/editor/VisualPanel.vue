@@ -2,30 +2,42 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { Draft } from '../../core/editor/types'
 import { layerColor } from '../../core/theme'
-import type { LayerColor, LayerType, ReactSource, VisualLayer } from '../../core/types'
+import type { LayerColor, LayerType, ReactSource, VisualClip, VisualLayer } from '../../core/types'
 import { EFFECTS_BEHIND_LANE } from '../../core/visual/backdrop'
-import { addLayer, applyPreset, canAddLayer, layersOf, moveLayer, removeLayer, updateLayer } from '../../core/visual/edit'
+import { clipAt, setClipFade, type ClipRef } from '../../core/visual/clips'
+import { applyPreset, canAddLayer, layersOf, moveLayer, removeLayer, updateLayer } from '../../core/visual/edit'
 import { LAYER_COLORS, LAYER_CONTROLS, LAYER_TYPES, REACT_SOURCES, type LayerControl } from '../../core/visual/format'
+import { MAX_FADE_MS } from '../../core/visual/limits'
 import { VISUAL_PRESETS } from '../../core/visual/presets'
-import { beatHint, draftInputs, previewLevels } from '../../core/visual/preview'
+import { absentHint, beatHint, draftInputs, previewLevels } from '../../core/visual/preview'
+import { formatPosition } from '../../core/editor/transport'
 import EffectsCanvas from '../game/EffectsCanvas.vue'
 import TransportButton from '../ui/TransportButton.vue'
+import { LAYER_NAMES } from './visualNames'
 
 const props = defineProps<{
   draft: Draft
   cursorMs: number
   analyser: AnalyserNode | null
   disabled: boolean
+  /** Trecho selecionado na timeline. */
+  selectedClip: ClipRef | null
 }>()
 
-const emit = defineEmits<{ change: [draft: Draft] }>()
+const emit = defineEmits<{
+  change: [draft: Draft]
+  /** Rascunho provisório enquanto um controle do trecho é arrastado. */
+  preview: [draft: Draft]
+  addLayer: [type: LayerType]
+  addClip: [layer: number]
+  removeClip: [ref: ClipRef]
+}>()
 
-const TYPE_NAMES: Record<LayerType, string> = {
-  gradient: 'Gradiente',
-  spectrum: 'Espectro',
-  particles: 'Partículas',
-  light: 'Luz',
-}
+const FADES = [
+  ['fadeInMs', 'Entrada'],
+  ['fadeOutMs', 'Saída'],
+] as const
+
 const SOURCE_NAMES: Record<ReactSource, string> = {
   none: 'Nada',
   bass: 'Graves',
@@ -80,6 +92,14 @@ function release(index: number, control: LayerControl, event: Event) {
   commit(updateLayer(props.draft, index, { [control]: Number(valueOf(event)) }))
 }
 
+/** Trecho selecionado, se for da camada `index`. */
+function selectedIn(index: number): VisualClip | undefined {
+  const ref = props.selectedClip
+  return ref?.layer === index ? clipAt(props.draft, ref) : undefined
+}
+const withFade = (field: 'fadeInMs' | 'fadeOutMs', event: Event) =>
+  setClipFade(props.draft, props.selectedClip!, { [field]: Number(valueOf(event)) })
+
 let raf = 0
 function frame() {
   raf = requestAnimationFrame(frame)
@@ -123,25 +143,27 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         <label>
           <span class="dim">Nova camada</span>
           <select v-model="newType">
-            <option v-for="type in LAYER_TYPES" :key="type" :value="type">{{ TYPE_NAMES[type] }}</option>
+            <option v-for="type in LAYER_TYPES" :key="type" :value="type">{{ LAYER_NAMES[type] }}</option>
           </select>
         </label>
         <TransportButton
           type="button"
           variant="quiet"
           :disabled="disabled || !canAddLayer(draft)"
-          @click="commit(addLayer(draft, newType))"
+          @click="emit('addLayer', newType)"
         >
           Adicionar
         </TransportButton>
       </div>
 
       <p v-if="!layers.length" class="dim">Este mapa ainda não tem efeitos. Escolha um preset ou adicione uma camada.</p>
-      <p v-else class="dim small">A última camada fica na frente.</p>
+      <p v-else class="dim small">
+        A última camada fica na frente. Para escolher quando um efeito aparece, dê duplo clique na faixa dele na timeline.
+      </p>
 
       <article v-for="(layer, i) in layers" :key="i" class="layer">
         <header>
-          <h3>{{ i + 1 }}. {{ TYPE_NAMES[layer.type] }}</h3>
+          <h3>{{ i + 1 }}. {{ LAYER_NAMES[layer.type] }}</h3>
           <button type="button" :disabled="i === 0" @click="commit(moveLayer(draft, i, i - 1))">Para trás</button>
           <button type="button" :disabled="i === layers.length - 1" @click="commit(moveLayer(draft, i, i + 1))">
             Para a frente
@@ -173,6 +195,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             />
           </div>
         </div>
+        <p v-if="absentHint(layer, cursorMs)" class="dim small">{{ absentHint(layer, cursorMs) }}</p>
         <p v-if="beatHint(layer, draft.tempo)" class="hint">{{ beatHint(layer, draft.tempo) }}</p>
         <div class="controls">
           <label v-for="control in controlsOf(layer)" :key="control">
@@ -187,6 +210,31 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             />
           </label>
         </div>
+        <div v-if="selectedIn(i)" class="clip">
+          <header>
+            <strong>
+              Trecho de {{ formatPosition(selectedIn(i)!.startMs) }} a {{ formatPosition(selectedIn(i)!.endMs) }}
+            </strong>
+            <button type="button" @click="emit('removeClip', selectedClip!)">Apagar trecho</button>
+          </header>
+          <div class="controls">
+            <label v-for="[field, name] in FADES" :key="field">
+              <span>{{ name }} <b>{{ selectedIn(i)![field] }} ms</b></span>
+              <input
+                type="range"
+                min="0"
+                :max="MAX_FADE_MS"
+                step="50"
+                :value="selectedIn(i)![field]"
+                @input="emit('preview', withFade(field, $event))"
+                @change="emit('change', withFade(field, $event))"
+              />
+            </label>
+          </div>
+        </div>
+        <TransportButton type="button" variant="quiet" class="add-clip" @click="emit('addClip', i)">
+          Criar trecho no cursor
+        </TransportButton>
       </article>
     </section>
   </fieldset>
@@ -280,6 +328,22 @@ select {
   gap: 0.6rem;
   padding-top: 0.8rem;
   border-top: 1px solid var(--line);
+}
+.clip {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.clip strong {
+  margin-right: auto;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.add-clip {
+  justify-self: start;
+  font-size: 0.9rem;
 }
 .layer h3 {
   margin: 0 auto 0 0;

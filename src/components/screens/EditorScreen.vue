@@ -9,14 +9,25 @@ import { computePeaks } from '../../core/editor/peaks'
 import { NotesPass, recordedTime, VocalPass } from '../../core/editor/recording'
 import { saveDraft } from '../../core/editor/storage'
 import { formatPosition, Transport } from '../../core/editor/transport'
-import type { Draft, GridSettings, Layer, WordRef } from '../../core/editor/types'
+import type { Draft, GridSettings, Layer, SnapTarget, WordRef } from '../../core/editor/types'
 import { resumePoint, skippedNotice } from '../../core/editor/untimed'
 import { classifyKey } from '../../core/keys'
 import { metronomeClicks } from '../../core/tempo'
-import type { Chart, Tempo } from '../../core/types'
+import type { Chart, LayerType, Tempo } from '../../core/types'
+import {
+  addClip,
+  clipAt,
+  insertLayer,
+  moveClip,
+  removeClip,
+  resizeClip,
+  type ClipRef,
+  type ClipResult,
+} from '../../core/visual/clips'
+import { layersOf } from '../../core/visual/edit'
 import { vocalKeyOf } from '../../core/vocalKey'
 import { createAnalyser, downloadText, reportingStorage, scheduleClick } from '../../platform'
-import { PEAK_MS, type Selection } from '../editor/selection'
+import { PEAK_MS, type ClipHandle, type Selection } from '../editor/selection'
 import type { EditorSession } from '../editor/session'
 import TempoPanel from '../editor/TempoPanel.vue'
 import Timeline from '../editor/Timeline.vue'
@@ -115,6 +126,7 @@ function persist() {
 }
 
 function commit(next: Draft) {
+  dragPreview.value = null
   if (next === history.current) return
   history.push(next)
   version.value++
@@ -130,6 +142,7 @@ function redo() {
   afterHistoryJump()
 }
 function afterHistoryJump() {
+  dragPreview.value = null
   version.value++
   selection.value = null
   lyricsText.value = textOf(history.current)
@@ -239,21 +252,34 @@ function onSelect(sel: Selection | null) {
   selection.value = sel
 }
 
-const layerOf = (sel: Selection): Layer => (sel.kind === 'note' ? 'notes' : 'vocal')
+const SNAP_TARGET = { note: 'notes', word: 'vocal', clip: 'visual' } as const
+const layerOf = (sel: Selection): SnapTarget => SNAP_TARGET[sel.kind]
 /** Aplica o encaixe da camada, se houver BPM e ele estiver ligado. */
-function snapIn(l: Layer, ms: number): number {
+function snapIn(l: SnapTarget, ms: number): number {
   const snap = snapperFor(current.value, l)
   return snap ? snap(ms) : ms
 }
-function moveSelected(sel: Selection, ms: number, base: Draft): Draft {
+function changeClip(ref: ClipRef, ms: number, handle: ClipHandle): ClipResult {
+  return handle === 'move'
+    ? moveClip(current.value, ref, ms, durationMs)
+    : resizeClip(current.value, ref, handle, ms, durationMs)
+}
+function moveSelected(sel: Exclude<Selection, { kind: 'clip' }>, ms: number, base: Draft): Draft {
   const t = snapIn(layerOf(sel), ms)
   return sel.kind === 'word' ? moveWord(base, sel.ref, t, durationMs) : moveNote(base, sel.index, t, durationMs)
 }
-function onDrag(sel: Selection, ms: number) {
+function onDrag(sel: Selection, ms: number, handle: ClipHandle) {
+  if (sel.kind === 'clip') {
+    // Posição recusada: o trecho volta para onde estava até o arraste sair dela.
+    const result = changeClip(sel.ref, ms, handle)
+    dragPreview.value = result.ok ? result.draft : null
+    return
+  }
   dragPreview.value = moveSelected(sel, ms, current.value)
 }
-function onDragEnd(sel: Selection, ms: number) {
+function onDragEnd(sel: Selection, ms: number, handle: ClipHandle) {
   dragPreview.value = null
+  if (sel.kind === 'clip') return commitResult(changeClip(sel.ref, ms, handle))
   commit(moveSelected(sel, ms, current.value))
 }
 function onAddNote(lane: number, ms: number) {
@@ -262,9 +288,43 @@ function onAddNote(lane: number, ms: number) {
   commit(result.draft)
   selection.value = { kind: 'note', index: result.draft.notes.length - 1 }
 }
+/** Aplica uma edição de efeitos, ou mostra por que foi recusada. */
+function commitResult(result: { ok: true; draft: Draft } | { ok: false; message: string }) {
+  if (!result.ok) return say(result.message)
+  commit(result.draft)
+}
+function onAddClip(layerIndex: number, ms: number) {
+  const result = addClip(current.value, layerIndex, ms, durationMs)
+  commitResult(result)
+  if (result.ok) selection.value = { kind: 'clip', ref: result.ref }
+}
+function onRemoveClip(ref: ClipRef) {
+  const result = removeClip(current.value, ref)
+  commitResult(result)
+  if (result.ok) selection.value = null
+}
+function onAddLayer(type: LayerType) {
+  commitResult(insertLayer(current.value, type, transport.positionMs(), durationMs))
+}
+function onVisualChange(next: Draft) {
+  // Ao mudar a ordem ou a lista de camadas, a referência do trecho selecionado deixa de valer.
+  const shape = (d: Draft) => layersOf(d).map((l) => `${l.type}:${l.clips?.map((c) => c.startMs).join()}`).join('|')
+  if (selection.value?.kind === 'clip' && shape(next) !== shape(current.value)) selection.value = null
+  commit(next)
+}
+function showArea(next: 'chart' | 'visual') {
+  area.value = next
+  selection.value = null
+}
 function nudge(dir: number, shift: boolean) {
   const sel = selection.value
   if (!sel) return
+  if (sel.kind === 'clip') {
+    const clip = clipAt(current.value, sel.ref)
+    const step = nudgeStep(current.value, 'visual', shift) ?? (shift ? 100 : 10)
+    if (clip) commitResult(moveClip(current.value, sel.ref, clip.startMs + dir * step, durationMs))
+    return
+  }
   const word = sel.kind === 'word' ? current.value.lines[sel.ref.line]?.words[sel.ref.word] : null
   const time = sel.kind === 'word' ? word?.timeMs : current.value.notes[sel.index]?.timeMs
   if (time === null || time === undefined) return
@@ -274,7 +334,9 @@ function nudge(dir: number, shift: boolean) {
 function removeSelected() {
   const sel = selection.value
   if (!sel) return
-  if (sel.kind === 'note') {
+  if (sel.kind === 'clip') {
+    onRemoveClip(sel.ref)
+  } else if (sel.kind === 'note') {
     commit(removeNote(current.value, sel.index))
     selection.value = null
   } else {
@@ -648,11 +710,13 @@ onBeforeUnmount(() => {
       :peaks="peaks"
       :selection="selection"
       :recording="!!recording"
+      :show-visual="area === 'visual'"
       @seek="seek"
       @select="onSelect"
       @drag="onDrag"
       @drag-end="onDragEnd"
       @add-note="onAddNote"
+      @add-clip="onAddClip"
       @scroll="viewStartMs = clampView($event)"
     />
     <input
@@ -679,17 +743,22 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="areas" role="radiogroup" aria-label="Área do editor">
-      <button type="button" role="radio" :aria-checked="area === 'chart'" @click="area = 'chart'">Letra e seleção</button>
-      <button type="button" role="radio" :aria-checked="area === 'visual'" @click="area = 'visual'">Visual</button>
+      <button type="button" role="radio" :aria-checked="area === 'chart'" @click="showArea('chart')">Letra e seleção</button>
+      <button type="button" role="radio" :aria-checked="area === 'visual'" @click="showArea('visual')">Visual</button>
     </div>
 
     <VisualPanel
       v-if="area === 'visual'"
-      :draft="current"
+      :draft="dragPreview ?? current"
       :cursor-ms="cursor"
       :analyser="analyser"
       :disabled="!!recording"
-      @change="commit"
+      :selected-clip="selection?.kind === 'clip' ? selection.ref : null"
+      @change="onVisualChange"
+      @preview="dragPreview = $event"
+      @add-layer="onAddLayer"
+      @add-clip="onAddClip($event, cursor)"
+      @remove-clip="onRemoveClip"
     />
     <section v-else class="panels">
       <div class="panel lyrics">

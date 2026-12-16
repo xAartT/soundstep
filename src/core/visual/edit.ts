@@ -1,9 +1,9 @@
 import type { Draft } from '../editor/types'
 import type { VisualLayer } from '../types'
-import { MAX_LAYERS } from './format'
+import { MAX_LAYERS } from './limits'
 import type { VisualPreset } from './presets'
 
-const NEW_LAYER: Omit<VisualLayer, 'type'> = {
+export const NEW_LAYER: Omit<VisualLayer, 'type'> = {
   reactTo: 'volume',
   color: 'amber',
   intensity: 50,
@@ -14,7 +14,7 @@ const NEW_LAYER: Omit<VisualLayer, 'type'> = {
 }
 
 export const layersOf = (draft: Draft): VisualLayer[] => draft.visual?.layers ?? []
-const withLayers = (draft: Draft, layers: VisualLayer[]): Draft => ({ ...draft, visual: { layers } })
+export const withLayers = (draft: Draft, layers: VisualLayer[]): Draft => ({ ...draft, visual: { layers } })
 
 export function applyPreset(draft: Draft, preset: VisualPreset): Draft {
   return withLayers(
@@ -25,11 +25,6 @@ export function applyPreset(draft: Draft, preset: VisualPreset): Draft {
 
 export function canAddLayer(draft: Draft): boolean {
   return layersOf(draft).length < MAX_LAYERS
-}
-
-export function addLayer(draft: Draft, type: VisualLayer['type']): Draft {
-  if (!canAddLayer(draft)) return draft
-  return withLayers(draft, [...layersOf(draft), { type, ...NEW_LAYER }])
 }
 
 export function removeLayer(draft: Draft, index: number): Draft {
