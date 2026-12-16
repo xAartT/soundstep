@@ -26,6 +26,22 @@ export const safeStorage: StorageLike = {
   },
 }
 
+/** Se o sistema do jogador pede menos movimento. */
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
+/** Analisador do áudio para os efeitos visuais, ou null se não puder ser criado. */
+export function createAnalyser(context: AudioContext): AnalyserNode | null {
+  try {
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 2048
+    return analyser
+  } catch {
+    return null
+  }
+}
+
 /** Agenda um clique curto no instante `atSec` do AudioContext. */
 export function scheduleClick(context: AudioContext, atSec: number, accent: boolean): OscillatorNode {
   const osc = context.createOscillator()

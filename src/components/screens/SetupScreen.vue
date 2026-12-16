@@ -4,6 +4,7 @@ import { metronomeHint } from '../../core/metronome'
 import { trainingAvailability } from '../../core/training'
 import type { AudioState, SetupStatus } from '../../core/setup'
 import type { Chart } from '../../core/types'
+import { EFFECTS_MODES, type EffectsMode } from '../../core/visual/preference'
 import FileSlot from '../ui/FileSlot.vue'
 import Fader from '../ui/Fader.vue'
 import TransportButton from '../ui/TransportButton.vue'
@@ -18,6 +19,7 @@ const props = defineProps<{
   status: SetupStatus
   offset: number
   metronome: boolean
+  effects: EffectsMode
   canEdit: boolean
 }>()
 
@@ -26,11 +28,14 @@ const emit = defineEmits<{
   chartFile: [file: File]
   offsetChange: [value: number]
   metronomeChange: [on: boolean]
+  effectsChange: [mode: EffectsMode]
   calibrate: []
   play: []
   train: []
   editor: []
 }>()
+
+const EFFECTS_NAMES: Record<EffectsMode, string> = { full: 'Completos', reduced: 'Reduzidos', off: 'Desligados' }
 
 const tempoHint = computed(() => metronomeHint(props.chart))
 const training = computed(() => trainingAvailability(props.status.canPlay, props.chart))
@@ -106,6 +111,16 @@ const chartDetail = computed(() => {
           </label>
           <span v-if="tempoHint" class="dim hint">{{ tempoHint }}</span>
         </div>
+
+        <label class="effects">
+          <strong>Efeitos visuais</strong>
+          <select
+            :value="effects"
+            @change="emit('effectsChange', ($event.target as HTMLSelectElement).value as EffectsMode)"
+          >
+            <option v-for="mode in EFFECTS_MODES" :key="mode" :value="mode">{{ EFFECTS_NAMES[mode] }}</option>
+          </select>
+        </label>
 
         <div class="actions">
           <TransportButton icon="play" size="large" :disabled="!status.canPlay" @click="emit('play')">
@@ -200,6 +215,22 @@ const chartDetail = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.9rem;
+}
+.effects {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+.effects select {
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
 }
 .check {
   display: flex;

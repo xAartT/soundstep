@@ -25,10 +25,32 @@ export interface Tempo {
   beatUnit: 2 | 4 | 8 | 16
 }
 
+export type LayerType = 'gradient' | 'spectrum' | 'particles' | 'light'
+export type ReactSource = 'none' | 'bass' | 'mid' | 'treble' | 'volume' | 'beat' | 'hit' | 'miss' | 'combo'
+export type LayerColor = 'amber' | 'orange' | 'flame' | 'crimson' | 'plum'
+
+/** Camada de efeito visual; os controles numéricos são inteiros de 0 a 100. */
+export interface VisualLayer {
+  type: LayerType
+  reactTo: ReactSource
+  color: LayerColor
+  intensity: number
+  speed: number
+  scale: number
+  opacity: number
+  sensitivity: number
+}
+
+/** Efeitos do mapa; a primeira camada fica mais ao fundo. */
+export interface Visual {
+  layers: VisualLayer[]
+}
+
 export interface Chart {
   formatVersion: 1
   meta: { title?: string; artist?: string; creator?: string }
   tempo?: Tempo
+  visual?: Visual
   lines: ChartLine[]
   notes: ChartNote[]
 }

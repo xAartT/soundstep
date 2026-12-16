@@ -11,7 +11,11 @@ import { judgedTime } from '../../core/offset'
 import { progressPercent } from '../../core/progress'
 import type { Chart, JudgeEvent, Judgment, Stats } from '../../core/types'
 import type { TrainingLap } from './training'
-import { cancelClick, scheduleClick } from '../../platform'
+import { EFFECTS_BEHIND_LANE } from '../../core/visual/backdrop'
+import { layersForMode, type EffectsMode } from '../../core/visual/preference'
+import { comboLevel, JudgmentPulse } from '../../core/visual/reaction'
+import { cancelClick, createAnalyser, scheduleClick } from '../../platform'
+import EffectsCanvas from '../game/EffectsCanvas.vue'
 import JudgmentFlash from '../game/JudgmentFlash.vue'
 import Lane from '../game/Lane.vue'
 import ProgressTrack from '../game/ProgressTrack.vue'
@@ -34,6 +38,8 @@ const props = defineProps<{
   endMs?: number
   /** Volta do Modo Treino; muda o HUD e o menu de pausa. */
   training?: TrainingLap
+  /** Preferência do jogador para os efeitos visuais do mapa. */
+  effects: EffectsMode
 }>()
 
 const emit = defineEmits<{
@@ -62,6 +68,12 @@ const stats = shallowRef<Stats>(judge.stats())
 const feedback = ref<{ judgment: Judgment; id: number } | null>(null)
 const lane = ref<InstanceType<typeof Lane>>()
 
+const layers = layersForMode(props.chart.visual, props.effects)
+const effectsCanvas = ref<InstanceType<typeof EffectsCanvas>>()
+const analyser = layers.length ? createAnalyser(props.ctx) : null
+const pulse = new JudgmentPulse()
+const panelCover = `${(1 - EFFECTS_BEHIND_LANE) * 100}%`
+
 const pressed = new Set<number>()
 let pressedLetter: string | null = null
 const flashes = new Map<number, { judgment: Judgment; at: number }>()
@@ -80,6 +92,7 @@ const progress = computed(() => progressPercent(now.value, durationMs))
 const countdown = computed(() => (now.value < startMs ? Math.ceil((startMs - now.value) / 500) : 0))
 
 function showFeedback(event: JudgeEvent) {
+  pulse.record(event.judgment, gameTime())
   feedback.value = { judgment: event.judgment, id: ++feedbackId }
   clearTimeout(feedbackTimer)
   feedbackTimer = setTimeout(() => (feedback.value = null), FEEDBACK_MS)
@@ -167,6 +180,13 @@ function frame() {
       finish()
       return
     }
+    effectsCanvas.value?.draw({
+      t,
+      tempo: props.chart.tempo,
+      hit: pulse.level('hit', t),
+      miss: pulse.level('miss', t),
+      combo: comboLevel(stats.value.combo),
+    })
   }
   lane.value?.draw({
     t: now.value,
@@ -199,6 +219,8 @@ onMounted(async () => {
   source.buffer = props.buffer
   source.playbackRate.value = props.playbackRate ?? 1
   source.connect(props.ctx.destination)
+  // Só a música passa pelo analisador; os cliques do metrônomo vão direto para a saída.
+  if (analyser) source.connect(analyser)
   source.start(t0 + LEAD_IN_SEC, (props.audioOffsetMs ?? startMs) / 1000)
   if (props.metronome && props.chart.tempo) {
     // Os cliques seguem o áudio: a posição startMs toca em t0 + LEAD_IN_SEC, sem desconto do offset.
@@ -229,7 +251,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="game">
+  <main class="game" :class="{ 'with-effects': layers.length }" :style="{ '--panel-cover': panelCover }">
+    <EffectsCanvas v-if="layers.length" ref="effectsCanvas" class="effects" :layers="layers" :analyser="analyser" />
     <header class="hud">
       <div class="feedback-slot">
         <JudgmentFlash v-if="feedback" :key="feedback.id" :judgment="feedback.judgment" />
@@ -259,7 +282,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <ProgressTrack :percent="progress" />
+    <ProgressTrack class="progress-bar" :percent="progress" />
 
     <div v-if="paused" class="pause">
       <div class="pause-menu">
@@ -284,6 +307,28 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.6rem;
+}
+.effects {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+.with-effects {
+  /* Mantém os efeitos (z-index −1) na frente do fundo da página e atrás da partida. */
+  isolation: isolate;
+}
+.with-effects .hud,
+.with-effects .stage,
+.with-effects .progress-bar {
+  background: color-mix(in srgb, var(--surface) var(--panel-cover), transparent);
+}
+.with-effects .hud,
+.with-effects .progress-bar {
+  border-radius: 10px;
+  padding-right: 0.75rem;
+}
+.with-effects .progress-bar {
+  padding-left: 0.75rem;
 }
 .hud {
   display: flex;

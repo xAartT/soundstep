@@ -20,7 +20,8 @@ import {
   type LineRange,
 } from './core/training'
 import type { Chart, ParseResult, Stats } from './core/types'
-import { audioContext, safeStorage } from './platform'
+import { loadEffects, saveEffects, type EffectsMode } from './core/visual/preference'
+import { audioContext, prefersReducedMotion, safeStorage } from './platform'
 import type { EditorSession } from './components/editor/session'
 import SetupScreen from './components/screens/SetupScreen.vue'
 import CalibrationScreen from './components/screens/CalibrationScreen.vue'
@@ -40,6 +41,7 @@ const chartName = ref<string | null>(null)
 const chartResult = shallowRef<ParseResult | null>(null)
 const offset = ref(loadOffset(safeStorage))
 const metronome = ref(loadMetronome(safeStorage))
+const effects = ref(loadEffects(safeStorage, prefersReducedMotion()))
 const lastStats = shallowRef<Stats | null>(null)
 const runId = ref(0)
 
@@ -82,6 +84,11 @@ function onOffsetChange(value: number) {
 function onMetronomeChange(on: boolean) {
   metronome.value = on
   saveMetronome(safeStorage, on)
+}
+
+function onEffectsChange(mode: EffectsMode) {
+  effects.value = mode
+  saveEffects(safeStorage, mode)
 }
 
 function play() {
@@ -193,11 +200,13 @@ function backToEditor() {
     :status="status"
     :offset="offset"
     :metronome="metronome"
+    :effects="effects"
     :can-edit="canOpenEditor(audioState)"
     @audio-file="onAudioFile"
     @chart-file="onChartFile"
     @offset-change="onOffsetChange"
     @metronome-change="onMetronomeChange"
+    @effects-change="onEffectsChange"
     @calibrate="screen = 'calibration'"
     @play="play"
     @train="openTraining"
@@ -213,6 +222,7 @@ function backToEditor() {
     :offset="offset"
     :start-ms="playtest?.fromMs ?? 0"
     :metronome="metronome"
+    :effects="effects"
     @finished="onFinished"
     @restart="replay"
     @exit="onGameExit"
@@ -240,6 +250,7 @@ function backToEditor() {
     :playback-rate="trainingSpeed"
     :end-ms="lap.endMs"
     :metronome="metronome"
+    :effects="effects"
     :training="lap.info"
     @finished="onLapDone"
     @restart="lapId++"

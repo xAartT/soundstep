@@ -18,6 +18,7 @@ export function draftFromChart(chart: Chart): Draft {
     },
     tempo: chart.tempo ? { ...chart.tempo } : null,
     grid: { ...DEFAULT_GRID },
+    ...(chart.visual ? { visual: chart.visual } : {}),
     lines: chart.lines.map((line) => ({
       words: line.words.map((w) => ({ text: w.text, input: w.input, timeMs: w.input ? (w.timeMs ?? null) : null })),
     })),

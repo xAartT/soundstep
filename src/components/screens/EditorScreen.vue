@@ -15,11 +15,12 @@ import { classifyKey } from '../../core/keys'
 import { metronomeClicks } from '../../core/tempo'
 import type { Chart, Tempo } from '../../core/types'
 import { vocalKeyOf } from '../../core/vocalKey'
-import { downloadText, reportingStorage, scheduleClick } from '../../platform'
+import { createAnalyser, downloadText, reportingStorage, scheduleClick } from '../../platform'
 import { PEAK_MS, type Selection } from '../editor/selection'
 import type { EditorSession } from '../editor/session'
 import TempoPanel from '../editor/TempoPanel.vue'
 import Timeline from '../editor/Timeline.vue'
+import VisualPanel from '../editor/VisualPanel.vue'
 import WordList from '../editor/WordList.vue'
 import TransportButton from '../ui/TransportButton.vue'
 
@@ -55,6 +56,7 @@ const untimed = shallowRef<WordRef[]>([])
 const errorList = ref<HTMLElement>()
 const layer = ref<'vocal' | 'notes'>('vocal')
 const metronome = ref(false)
+const area = ref<'chart' | 'visual'>('chart')
 const timeline = ref<InstanceType<typeof Timeline>>()
 
 interface Recording {
@@ -137,12 +139,14 @@ function afterHistoryJump() {
 
 // --- Áudio -----------------------------------------------------------------
 
+const analyser = createAnalyser(props.ctx)
 let source: AudioBufferSourceNode | null = null
 function startSource(fromMs: number, whenSec = props.ctx.currentTime) {
   stopSource()
   source = props.ctx.createBufferSource()
   source.buffer = props.buffer
   source.connect(props.ctx.destination)
+  if (analyser) source.connect(analyser)
   source.start(whenSec, fromMs / 1000)
 }
 function stopSource() {
@@ -445,8 +449,10 @@ function onKeyDown(event: KeyboardEvent) {
     recordKey(key)
     return
   }
-  if (isTyping(event.target)) return
   const mod = event.ctrlKey || event.metaKey
+  // Na área Visual o foco fica nos controles: ali os atalhos de desfazer continuam valendo.
+  const onVisualControl = event.target instanceof HTMLElement && event.target.closest('.visual') !== null
+  if (isTyping(event.target) && !(mod && onVisualControl)) return
   const k = event.key
   if (mod && (k === 'z' || k === 'Z')) {
     event.preventDefault()
@@ -672,7 +678,20 @@ onBeforeUnmount(() => {
       </TransportButton>
     </div>
 
-    <section class="panels">
+    <div class="areas" role="radiogroup" aria-label="Área do editor">
+      <button type="button" role="radio" :aria-checked="area === 'chart'" @click="area = 'chart'">Letra e seleção</button>
+      <button type="button" role="radio" :aria-checked="area === 'visual'" @click="area = 'visual'">Visual</button>
+    </div>
+
+    <VisualPanel
+      v-if="area === 'visual'"
+      :draft="current"
+      :cursor-ms="cursor"
+      :analyser="analyser"
+      :disabled="!!recording"
+      @change="commit"
+    />
+    <section v-else class="panels">
       <div class="panel lyrics">
         <h2>Letra</h2>
         <textarea
@@ -820,10 +839,12 @@ textarea {
 .record.live {
   box-shadow: inset 0 0 0 2px var(--miss);
 }
-.layer {
+.layer,
+.areas {
   display: flex;
 }
 .layer button,
+.areas button,
 .history button,
 .zoom button {
   border: 0;
@@ -834,7 +855,8 @@ textarea {
   border-radius: 8px;
   cursor: pointer;
 }
-.layer button[aria-checked='true'] {
+.layer button[aria-checked='true'],
+.areas button[aria-checked='true'] {
   background: var(--surface);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--line);

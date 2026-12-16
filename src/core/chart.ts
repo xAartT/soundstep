@@ -1,6 +1,7 @@
 import type { Chart, ChartError, ChartLine, ChartNote, ChartWord, GameInput, ParseResult } from './types'
 import { isValidTempo, TEMPO_MESSAGES } from './tempo'
-import type { Tempo } from './types'
+import type { Tempo, Visual } from './types'
+import { parseVisual } from './visual/format'
 import { vocalKeyOf } from './vocalKey'
 
 type Obj = Record<string, unknown>
@@ -67,6 +68,14 @@ export function parseChart(json: string): ParseResult {
       }
     }
   }
+
+  let visual: Visual | null = null
+  if (data.visual !== undefined) {
+    const parsed = parseVisual(data.visual)
+    errors.push(...parsed.errors)
+    visual = parsed.visual
+  }
+
   const lines: ChartLine[] = []
   const notes: ChartNote[] = []
 
@@ -159,6 +168,7 @@ export function parseChart(json: string): ParseResult {
         creator: typeof meta.creator === 'string' ? meta.creator : undefined,
       },
       ...(tempo ? { tempo } : {}),
+      ...(visual ? { visual } : {}),
       lines,
       notes,
     },

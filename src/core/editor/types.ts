@@ -1,4 +1,4 @@
-import type { Tempo } from '../types'
+import type { Tempo, Visual } from '../types'
 
 export interface DraftWord {
   text: string
@@ -29,6 +29,8 @@ export interface Draft {
   /** null = sem BPM: sem grade nem encaixe. */
   tempo: Tempo | null
   grid: GridSettings
+  /** Ausente = sem efeitos. */
+  visual?: Visual
   lines: DraftLine[]
   notes: DraftNote[]
 }

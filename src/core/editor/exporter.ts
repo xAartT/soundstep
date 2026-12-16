@@ -29,6 +29,7 @@ function serialize(draft: Draft, skipUntimed: boolean): string {
     formatVersion: 1,
     meta: { title: draft.meta.title, artist: draft.meta.artist, creator: draft.meta.creator },
     ...(draft.tempo ? { tempo: draft.tempo } : {}),
+    ...(draft.visual?.layers.length ? { visual: draft.visual } : {}),
     lines: draft.lines.map((line, i) => ({
       startMs: starts[i],
       words: line.words.map((w) =>

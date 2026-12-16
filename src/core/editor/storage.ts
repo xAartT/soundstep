@@ -1,6 +1,7 @@
 import type { StorageLike } from '../offset'
 import { isValidTempo } from '../tempo'
 import type { Tempo } from '../types'
+import { parseVisual } from '../visual/format'
 import { DEFAULT_GRID } from './draft'
 import type { Draft, GridSettings } from './types'
 
@@ -31,14 +32,16 @@ function readGrid(v: unknown): GridSettings {
   }
 }
 
-/** Rascunho sem tempo/grade (salvo antes da grade existir) recebe os padrões. */
+/** Rascunho sem tempo/grade (salvo antes da grade existir) recebe os padrões; visual inválido é descartado. */
 function normalize(v: Obj): Draft | null {
   let tempo: Tempo | null = null
   if (v.tempo !== undefined && v.tempo !== null) {
     if (!isObj(v.tempo) || isValidTempo(v.tempo) !== null) return null
     tempo = v.tempo as unknown as Tempo
   }
-  return { ...(v as unknown as Draft), tempo, grid: readGrid(v.grid) }
+  const { visual: rawVisual, ...rest } = v
+  const { visual } = parseVisual(rawVisual)
+  return { ...(rest as unknown as Draft), tempo, grid: readGrid(v.grid), ...(visual ? { visual } : {}) }
 }
 
 function isDraft(v: unknown): v is Obj {

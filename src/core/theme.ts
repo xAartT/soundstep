@@ -1,3 +1,5 @@
+import type { LayerColor } from './types'
+
 export interface Theme {
   bg: string
   text: string
@@ -12,6 +14,14 @@ export interface Theme {
 }
 
 const PALETTE = ['#FFAB03', '#FC7F03', '#FC3903', '#D1024E', '#A6026C'] as const
+
+const LAYER_COLOR: Record<LayerColor, string> = {
+  amber: PALETTE[0],
+  orange: PALETTE[1],
+  flame: PALETTE[2],
+  crimson: PALETTE[3],
+  plum: PALETTE[4],
+}
 
 const THEME: Theme = {
   bg: '#1A0D16',
@@ -50,4 +60,9 @@ export function themeCssVars(): Record<string, string> {
     '--crimson': PALETTE[3],
     '--plum': PALETTE[4],
   }
+}
+
+/** Cor da paleta usada por uma camada de efeito. */
+export function layerColor(color: LayerColor): string {
+  return LAYER_COLOR[color]
 }
