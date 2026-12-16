@@ -28,6 +28,8 @@ e mostra o resultado.
 - O interruptor **Metrônomo** começa desligado e fica salvo em `localStorage`
   (`soundstep.metronome`; valor ausente ou diferente de `true` vale desligado).
   Com um chart sem `tempo` carregado, mostra "Este chart não tem BPM".
+- O seletor **Efeitos visuais** escolhe entre Completos, Reduzidos e Desligados
+  ([`visual-effects.md`](./visual-effects.md#preferência-do-jogador)).
 
 ## Teclas
 
@@ -103,6 +105,8 @@ ABNT2 e AZERTY.
     a nota (C a B). Toda célula pisca na cor do julgamento ao ser apertada.
   - `lines[].startMs` não é usado na partida, só para definir o trecho no
     [Modo Treino](#modo-treino).
+- **Efeitos visuais:** se o mapa tiver camadas, elas são desenhadas atrás da
+  pista, do HUD e do progresso ([`visual-effects.md`](./visual-effects.md)).
 - **Feedback:** numa barra acima da pista, o julgamento aparece por ~400 ms,
   alinhado à linha de acerto, e o combo fica visível a partir de 2, ao lado da acurácia.
 - **Progresso:** `t / duração`, entre 0 e 100%.
@@ -158,7 +162,8 @@ Repete um trecho da música em loop, opcionalmente mais devagar.
   acerto `(T − A) / v` ms depois que `A` toca.
   - As janelas de julgamento e o offset continuam em ms reais.
   - A pista anda na velocidade de sempre, então os inputs ficam mais espaçados.
-  - O metrônomo, se ligado, clica nos tempos da música desacelerada.
+  - O metrônomo, se ligado, clica nos tempos da música desacelerada, e os
+    efeitos visuais seguem a mesma batida.
 - **Voltas:**
   - cada volta tem a contagem de 1500 ms e toca a partir de `A`;
   - termina 100 ms reais depois de `B`, ou no fim do áudio, e os inputs não

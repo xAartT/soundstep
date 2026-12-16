@@ -15,7 +15,8 @@ na mesma mudança. A estrutura foi pensada também para consumo por agentes de I
 - [`specs/`](./specs/): comportamento por domínio:
   - [`chart-format.md`](./specs/chart-format.md): o formato do chart, que é o contrato entre jogo e editor;
   - [`gameplay.md`](./specs/gameplay.md): tela inicial, jogo, julgamento, calibração e resultado;
-  - [`chart-editor.md`](./specs/chart-editor.md): criação de charts.
+  - [`chart-editor.md`](./specs/chart-editor.md): criação de charts;
+  - [`visual-effects.md`](./specs/visual-effects.md): efeitos visuais do mapa, na partida e no editor.
 
 TODO: não há guias de release, CI ou convenção de commit, porque o projeto
 ainda não é um repositório git nem tem pipeline.

@@ -26,7 +26,8 @@ Tudo chega à mesma linha de acerto, no extremo esquerdo da pista.
 
 A música é um arquivo de áudio local do jogador, e o jogo julga o timing de cada toque.
 Um editor embutido cria charts: o jogador cola a letra, grava as camadas
-tocando por cima da música, ajusta tudo numa timeline e exporta o JSON.
+tocando por cima da música, ajusta tudo numa timeline e exporta o JSON. Cada
+mapa pode ter efeitos visuais próprios, que reagem à música e ao jogo.
 
 Não há backend, contas nem catálogo: o áudio e o chart são arquivos locais. A
 visão completa do produto, que vai além do protótipo, está em
@@ -35,9 +36,9 @@ visão completa do produto, que vai além do protótipo, está em
 ## Stack
 
 - **UI**: Vue 3 + TypeScript, com build pelo Vite ([`src/`](../../src/)).
-- **Desenho do jogo e da timeline**: Canvas 2D.
+- **Desenho do jogo, dos efeitos e da timeline**: Canvas 2D.
 - **Áudio e relógio**: Web Audio API. `AudioContext.currentTime` é o relógio do jogo.
-- **Persistência**: `localStorage` (offset de latência, metrônomo do jogo e rascunho do editor).
+- **Persistência**: `localStorage` (offset de latência, metrônomo do jogo, efeitos visuais e rascunho do editor).
 - **Testes**: Vitest, só sobre a lógica pura em [`src/core/`](../../src/core/).
 - **Fontes**: Shrikhand e Atkinson Hyperlegible, pelo Google Fonts
   ([`index.html`](../../index.html)).
@@ -49,6 +50,7 @@ visão completa do produto, que vai além do protótipo, está em
 | Formato do chart | JSON v1, validação, regras da tecla vocal | [`specs/chart-format.md`](./specs/chart-format.md) |
 | Gameplay | Carregar arquivos, jogar, julgar, calibrar, resultado, Modo Treino | [`specs/gameplay.md`](./specs/gameplay.md) |
 | Editor de charts | Letra, gravação por camada, timeline, exportação, teste | [`specs/chart-editor.md`](./specs/chart-editor.md) |
+| Efeitos visuais | Camadas do mapa, reação, limites, preferência do jogador, área Visual | [`specs/visual-effects.md`](./specs/visual-effects.md) |
 
 ## Glossário
 
@@ -64,6 +66,7 @@ visão completa do produto, que vai além do protótipo, está em
 | Passada | Uma gravação de uma camada (vocal ou notas) a partir do cursor |
 | Tempo | Andamento opcional do chart: BPM, início do compasso 1 e fórmula de compasso |
 | Trecho / volta | No Modo Treino, as linhas escolhidas da letra e cada repetição delas em loop |
+| Camada (visual) | Um efeito visual do mapa, com a fonte a que reage, a cor e os controles |
 | Grade / encaixe | Subdivisão do compasso (1/4, 1/8, 1/16, 1/8T) para a qual o editor leva os tempos quando há BPM |
 
 ## Paleta

@@ -18,6 +18,7 @@ Definir o JSON que o jogo lê e o editor exporta, e as regras de validação.
   "formatVersion": 1,
   "meta": { "title": "…", "artist": "…", "creator": "…" },
   "tempo": { "bpm": 128, "firstBeatMs": 350, "beatsPerBar": 4, "beatUnit": 4 },
+  "visual": { "layers": [] },
   "lines": [
     {
       "startMs": 0,
@@ -47,6 +48,9 @@ Definir o JSON que o jogo lê e o editor exporta, e as regras de validação.
 
   O jogo usa o tempo para desenhar a grade, e o editor, para encaixar
   ([`chart-editor.md`](./chart-editor.md)).
+- **`visual`** é opcional e traz as camadas de efeitos visuais do mapa
+  ([`visual-effects.md`](./visual-effects.md#camadas)). Sem ele, ou sem camadas,
+  o mapa não tem efeitos.
 
 ## Tecla vocal
 
@@ -66,6 +70,8 @@ caminho do campo (ex.: `lines[2].words[0].timeMs`), quando:
 - `lane` não é inteiro de 1 a 7;
 - `tempo` existe mas não é objeto, ou algum campo dele está fora da faixa
   (caminhos `tempo.bpm`, `tempo.firstBeatMs`, `tempo.beatsPerBar`, `tempo.beatUnit`);
+- `visual` existe mas está fora do formato, ou tem mais de 6 camadas (caminhos
+  `visual`, `visual.layers`, `visual.layers[1].color`…);
 - `input` não é booleano;
 - uma palavra de input não tem nenhuma letra;
 - há dois inputs de mesma tecla no mesmo `timeMs` (acordes em colunas
@@ -80,6 +86,7 @@ duração do áudio é erro, apontado pelo caminho do campo.
 ## Referências
 
 - Parser e validação: [`src/core/chart.ts`](../../../src/core/chart.ts)
+- Validação de `visual`: [`src/core/visual/format.ts`](../../../src/core/visual/format.ts)
 - Tecla vocal: [`src/core/vocalKey.ts`](../../../src/core/vocalKey.ts)
 - Tipos: [`src/core/types.ts`](../../../src/core/types.ts)
 - Exemplo: [`examples/chart-exemplo.json`](../../../examples/chart-exemplo.json)

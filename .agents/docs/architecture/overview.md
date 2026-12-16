@@ -18,13 +18,14 @@ mantêm o jogo sincronizado com o áudio.
 src/
 ├── core/                 lógica pura, sem DOM nem áudio: toda regra de negócio
 │   ├── *.ts              formato do chart, julgamento, relógio, offset, metrônomo, treino, calibração, tema
+│   ├── visual/           efeitos visuais: formato, reação, geometria, limite de flashes, presets
 │   └── editor/           rascunho, passadas de gravação, edição, histórico, exportação
 ├── components/
 │   ├── ui/               peças visuais reutilizáveis, sem regra de jogo
-│   ├── game/             pista horizontal, progresso, feedback de julgamento
-│   ├── editor/           timeline e lista de palavras do editor
+│   ├── game/             pista horizontal, efeitos visuais, progresso, feedback de julgamento
+│   ├── editor/           timeline, lista de palavras e área Visual do editor
 │   └── screens/          telas: ligam core/ aos componentes e ao áudio
-├── platform.ts           AudioContext único, localStorage, clique de metrônomo, download
+├── platform.ts           AudioContext único, analisador de áudio, localStorage, clique de metrônomo, download
 └── App.vue               navegação entre telas e estado compartilhado
 ```
 
@@ -49,10 +50,12 @@ src/
   instante em que o jogador deve apertar.
 - O editor usa `Transport` ([`editor/transport.ts`](../../../src/core/editor/transport.ts))
   para tocar e buscar, e `GameClock` durante as passadas de gravação.
+- Os efeitos visuais usam o mesmo tempo da pista. O `AnalyserNode` é um desvio da
+  música: o caminho dela até a saída não passa por ele.
 
 ## Navegação
 
-`App.vue` guarda os arquivos carregados, o offset e a sessão do editor, e troca
+`App.vue` guarda os arquivos carregados, as preferências do jogador e a sessão do editor, e troca
 de tela:
 
 ```

@@ -16,7 +16,8 @@ gravação por camada, edição na timeline, rascunho, teste e exportação.
 
 O editor trabalha sobre um rascunho, igual ao chart mas com palavras que podem
 estar **sem tempo** (`timeMs: null`) e sem `startMs` nas linhas. Os tempos são
-inteiros em ms. O rascunho também guarda o `tempo` (ou `null`, sem BPM) e as
+inteiros em ms. O rascunho também guarda as camadas de efeitos (`visual`,
+ausente sem efeitos), o `tempo` (ou `null`, sem BPM) e as
 preferências da grade (`grid`: subdivisão e encaixe por camada). A grade fica
 no rascunho, mas não vai para o chart.
 
@@ -30,7 +31,8 @@ no rascunho, mas não vai para o chart.
   - se não der para salvar, aparece um aviso e a edição continua;
   - um rascunho salvo ilegível é ignorado;
   - um rascunho salvo sem `tempo` ou `grid` recebe os padrões (sem BPM; grade
-    1/16, encaixe de notas ligado, de voz desligado).
+    1/16, encaixe de notas ligado, de voz desligado);
+  - um `visual` salvo inválido é descartado, e o resto do rascunho é mantido.
 - **Desfazer e refazer:** `Ctrl+Z` desfaz; `Ctrl+Shift+Z` ou `Ctrl+Y` refazem.
   Guarda 100 passos. Uma passada de gravação inteira conta como um passo só, e
   cada mudança de tempo, grade ou interruptor também. Uma alteração nova
@@ -108,6 +110,12 @@ metrônomo, e o editor funciona como descrito no resto do documento.
 - **Metrônomo:** clica em cada tempo, com acento no tempo 1 do compasso,
   enquanto toca ou grava. Na gravação, também toca durante a contagem.
 
+## Visual
+
+Abaixo da timeline, o editor alterna entre **Letra e seleção** e **Visual**, a
+área que monta os efeitos do mapa
+([`visual-effects.md`](./visual-effects.md#área-visual-do-editor)).
+
 ## Timeline e edição
 
 - **Faixas:** régua, forma de onda (picos a cada 10 ms), trilha vocal (palavras
@@ -161,7 +169,7 @@ input da linha e `Lant` é o último tempo de input de qualquer linha anterior:
 - **Exportar JSON:** baixa o chart v1 com indentação de 2 espaços em
   `<slug>.json`. O slug é o título sem acentos e em minúsculas, com o que não
   for `a-z0-9` trocado por `-` e sem `-` repetido nem nas pontas. Sem título,
-  é `chart`.
+  é `chart`. Sem camadas de efeitos, sai sem `visual`.
 - **Testar do cursor:** joga o rascunho a partir do cursor
   ([`gameplay.md`](./gameplay.md)) e volta ao editor com o mesmo cursor e
   histórico. As palavras sem tempo ficam de fora do teste (como `input: false`),
@@ -185,4 +193,5 @@ input da linha e `Lant` é o último tempo de input de qualquer linha anterior:
 - Cálculo da grade, tap tempo e metrônomo: [`src/core/tempo.ts`](../../../src/core/tempo.ts)
 - Barra de tempo: [`src/components/editor/TempoPanel.vue`](../../../src/components/editor/TempoPanel.vue)
 - Tela: [`src/components/screens/EditorScreen.vue`](../../../src/components/screens/EditorScreen.vue)
+- Área Visual: [`src/components/editor/VisualPanel.vue`](../../../src/components/editor/VisualPanel.vue)
 - Timeline: [`src/components/editor/Timeline.vue`](../../../src/components/editor/Timeline.vue)
