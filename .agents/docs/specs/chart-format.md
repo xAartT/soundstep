@@ -70,8 +70,11 @@ caminho do campo (ex.: `lines[2].words[0].timeMs`), quando:
 - `lane` não é inteiro de 1 a 7;
 - `tempo` existe mas não é objeto, ou algum campo dele está fora da faixa
   (caminhos `tempo.bpm`, `tempo.firstBeatMs`, `tempo.beatsPerBar`, `tempo.beatUnit`);
-- `visual` existe mas está fora do formato, ou tem mais de 6 camadas (caminhos
-  `visual`, `visual.layers`, `visual.layers[1].color`…);
+- `visual` existe mas está fora do formato, tem mais de 16 camadas ou mais de 6
+  ativas ao mesmo tempo (caminhos `visual`, `visual.layers`,
+  `visual.layers[1].color`, `visual.layers[0].clips[1].endMs`…). Um trecho fora
+  de ordem ou sobreposto ao anterior é apontado pelo próprio trecho
+  (`visual.layers[0].clips[1]`);
 - `input` não é booleano;
 - uma palavra de input não tem nenhuma letra;
 - há dois inputs de mesma tecla no mesmo `timeMs` (acordes em colunas

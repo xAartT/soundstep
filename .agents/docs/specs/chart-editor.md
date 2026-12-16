@@ -31,7 +31,7 @@ no rascunho, mas não vai para o chart.
   - se não der para salvar, aparece um aviso e a edição continua;
   - um rascunho salvo ilegível é ignorado;
   - um rascunho salvo sem `tempo` ou `grid` recebe os padrões (sem BPM; grade
-    1/16, encaixe de notas ligado, de voz desligado);
+    1/16, encaixe de notas e visual ligado, de voz desligado);
   - um `visual` salvo inválido é descartado, e o resto do rascunho é mantido.
 - **Desfazer e refazer:** `Ctrl+Z` desfaz; `Ctrl+Shift+Z` ou `Ctrl+Y` refazem.
   Guarda 100 passos. Uma passada de gravação inteira conta como um passo só, e
@@ -98,10 +98,11 @@ metrônomo, e o editor funciona como descrito no resto do documento.
 - **Encaixe:**
   - leva ao ponto da grade mais próximo; num empate, ao mais tardio;
   - o resultado é arredondado a ms e nunca fica abaixo de 0;
-  - liga e desliga por camada: **Encaixar notas** (padrão ligado) e **Encaixar
-    voz** (padrão desligado);
+  - liga e desliga por camada: **Encaixar notas** (padrão ligado), **Encaixar
+    voz** (padrão desligado) e **Encaixar visual** (padrão ligado), que vale
+    para os trechos de efeitos;
   - com o encaixe da camada ligado, encaixam a gravação, o arrasto, a nota
-    criada por duplo clique e o **Marcar no cursor**, e as setas andam um
+    criada por duplo clique, os trechos e o **Marcar no cursor**, e as setas andam um
     passo da grade (Shift: um compasso).
 - **Encaixar na grade: Notas / Voz** encaixa de uma vez todos os inputs com
   tempo da camada, como um passo de desfazer. Notas que coincidem viram uma, e
@@ -114,7 +115,8 @@ metrônomo, e o editor funciona como descrito no resto do documento.
 
 Abaixo da timeline, o editor alterna entre **Letra e seleção** e **Visual**, a
 área que monta os efeitos do mapa
-([`visual-effects.md`](./visual-effects.md#área-visual-do-editor)).
+([`visual-effects.md`](./visual-effects.md#área-visual-do-editor)). Com a área
+**Visual** aberta, a timeline também mostra as faixas de efeitos.
 
 ## Timeline e edição
 
@@ -139,6 +141,28 @@ Abaixo da timeline, o editor alterna entre **Letra e seleção** e **Visual**, a
   - uma mudança que criaria duas notas na mesma coluna e no mesmo ms não acontece;
   - **Marcar no cursor** dá o tempo do cursor à palavra selecionada, e fora de
     ordem é recusada com "Fora de ordem: precisa ficar entre X ms e Y ms".
+
+### Trechos de efeitos
+
+Com a área **Visual** aberta, há uma faixa por camada abaixo das notas, na ordem
+da lista. Cada trecho é um bloco na cor da camada, com a entrada e a saída
+desenhadas; uma camada sem trechos mostra uma barra com "música toda".
+
+- **Criar:** duplo clique numa área vazia da faixa, ou **Criar trecho no
+  cursor**. O trecho dura 4 compassos, ou 4 s sem BPM, encurtado pelo próximo
+  trecho ou pelo fim da música, e nasce com entrada e saída de 300 ms. Uma camada
+  que valia para a música toda passa a aparecer só nele.
+- **Ajustar:** arrastar o bloco move sem mudar a duração, e arrastar uma borda
+  muda só aquele lado. `←`/`→` movem como nas notas. O trecho para nos vizinhos,
+  em 0 e no fim da música, e nunca fica com menos de 100 ms.
+- **Apagar:** Delete. Sem o último trecho, a camada volta a valer para a música
+  toda.
+- **Recusas:** "Não cabe um trecho aqui", sem espaço para 100 ms, e "No máximo 6
+  camadas ao mesmo tempo", para qualquer edição que passe do limite, inclusive
+  apagar.
+- Cada ação é um passo de desfazer. Um arraste atualiza a timeline e a prévia na
+  hora e conta como um passo só, ao soltar. Durante a gravação, nada disso
+  responde.
 
 ## Início das linhas
 
@@ -189,6 +213,7 @@ input da linha e `Lant` é o último tempo de input de qualquer linha anterior:
 - Palavras sem tempo: [`src/core/editor/untimed.ts`](../../../src/core/editor/untimed.ts)
 - Rascunho salvo: [`src/core/editor/storage.ts`](../../../src/core/editor/storage.ts)
 - Transporte: [`src/core/editor/transport.ts`](../../../src/core/editor/transport.ts)
+- Trechos de efeitos: [`src/core/visual/clips.ts`](../../../src/core/visual/clips.ts)
 - Encaixe por camada: [`src/core/editor/grid.ts`](../../../src/core/editor/grid.ts)
 - Cálculo da grade, tap tempo e metrônomo: [`src/core/tempo.ts`](../../../src/core/tempo.ts)
 - Barra de tempo: [`src/components/editor/TempoPanel.vue`](../../../src/components/editor/TempoPanel.vue)

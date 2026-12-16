@@ -50,7 +50,7 @@ visão completa do produto, que vai além do protótipo, está em
 | Formato do chart | JSON v1, validação, regras da tecla vocal | [`specs/chart-format.md`](./specs/chart-format.md) |
 | Gameplay | Carregar arquivos, jogar, julgar, calibrar, resultado, Modo Treino | [`specs/gameplay.md`](./specs/gameplay.md) |
 | Editor de charts | Letra, gravação por camada, timeline, exportação, teste | [`specs/chart-editor.md`](./specs/chart-editor.md) |
-| Efeitos visuais | Camadas do mapa, reação, limites, preferência do jogador, área Visual | [`specs/visual-effects.md`](./specs/visual-effects.md) |
+| Efeitos visuais | Camadas do mapa, trechos, reação, limites, preferência do jogador, área Visual | [`specs/visual-effects.md`](./specs/visual-effects.md) |
 
 ## Glossário
 
@@ -67,6 +67,7 @@ visão completa do produto, que vai além do protótipo, está em
 | Tempo | Andamento opcional do chart: BPM, início do compasso 1 e fórmula de compasso |
 | Trecho / volta | No Modo Treino, as linhas escolhidas da letra e cada repetição delas em loop |
 | Camada (visual) | Um efeito visual do mapa, com a fonte a que reage, a cor e os controles |
+| Trecho (visual) | Parte da música em que uma camada visual aparece; sem nenhum, ela vale para a música toda |
 | Grade / encaixe | Subdivisão do compasso (1/4, 1/8, 1/16, 1/8T) para a qual o editor leva os tempos quando há BPM |
 
 ## Paleta

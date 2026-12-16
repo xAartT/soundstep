@@ -3,8 +3,8 @@
 ## Objetivo
 
 Descrever os efeitos visuais de cada mapa: o campo `visual` do chart, como as
-camadas reagem, os limites de leitura e de flashes, a preferência do jogador e
-a área Visual do editor.
+camadas reagem e em que trechos da música aparecem, os limites de leitura e de
+flashes, a preferência do jogador e a área Visual do editor.
 
 ## Audiência
 
@@ -15,21 +15,23 @@ a área Visual do editor.
 
 ## Camadas
 
-O criador monta o visual, que vai no chart e vale para a música toda:
+O criador monta o visual, que vai no chart:
 
 ```json
 "visual": {
   "layers": [
     {
       "type": "particles", "reactTo": "bass", "color": "amber",
-      "intensity": 60, "speed": 50, "scale": 40, "opacity": 80, "sensitivity": 50
+      "intensity": 60, "speed": 50, "scale": 40, "opacity": 80, "sensitivity": 50,
+      "clips": [{ "startMs": 32000, "endMs": 48000, "fadeInMs": 300, "fadeOutMs": 0 }]
     }
   ]
 }
 ```
 
-- De 0 a 6 camadas, que podem repetir o tipo. A primeira fica mais ao fundo.
-- Todos os campos da camada são obrigatórios. Os controles numéricos são
+- De 0 a 16 camadas, com no máximo 6 ativas ao mesmo tempo. Podem repetir o
+  tipo, e a primeira fica mais ao fundo.
+- Só `clips` é opcional ([Trechos](#trechos)). Os controles numéricos são
   inteiros de 0 a 100.
 - **`color`**: `amber`, `orange`, `flame`, `crimson` ou `plum`, as cinco cores
   da paleta do jogo.
@@ -41,6 +43,30 @@ O criador monta o visual, que vai no chart e vale para a música toda:
 | `spectrum` | 48 barras na base, do grave ao agudo, que sempre seguem o áudio | altura das barras | não usa | largura das barras |
 | `particles` | pontos que sobem, no máximo 120 por camada | quantidade e brilho | velocidade da subida | tamanho |
 | `light` | brilho radial | força do brilho | movimento do centro | raio |
+
+## Trechos
+
+`clips` diz em que partes da música a camada aparece. Sem ele, ou com a lista
+vazia, ela vale para a música toda. Os controles são da camada, iguais em todos
+os trechos dela.
+
+- `startMs` é um número ≥ 0, e `endMs` é ao menos 100 ms maior.
+- `fadeInMs` e `fadeOutMs` são a entrada e a saída suaves, de 0 a 5000 ms; 0 é
+  corte seco.
+- Os quatro campos são obrigatórios. Os trechos ficam em ordem de tempo e não se
+  sobrepõem, mas podem encostar.
+- No limite de 6 ativas, uma camada sem trechos conta o tempo todo, e trechos
+  que só encostam não contam juntos.
+- Um trecho pode passar do fim do áudio.
+
+A **presença** da camada no instante `t` é 0 fora dos trechos. Dentro de
+`[startMs, endMs)`, é o menor valor entre 1, `(t − startMs) / fadeInMs` e
+`(endMs − t) / fadeOutMs`, ignorando o que tiver duração 0. Como depende só de
+`t`, começar no meio de um trecho já mostra a camada como ela estaria ali.
+
+No Modo Treino, os tempos do trecho são divididos pela velocidade. Os trechos
+fora da volta continuam na camada, porque sem nenhum ela valeria para a música
+toda.
 
 ## Reação
 
@@ -60,7 +86,8 @@ Pulsos próximos não somam: vale o maior.
 
 A energia da camada é `intensity/100 × (base + (1 − base) × r)`, com
 `r = min(1, nível × sensitivity / 50)` e `base` 0 na luz e 0,3 nos outros
-efeitos. Com `none`, é `intensity / 100`.
+efeitos. Com `none`, é `intensity / 100`. O resultado é multiplicado pela
+[presença](#trechos) da camada.
 
 - **Animação:** as posições dependem só do tempo de jogo, sem estado nem
   aleatoriedade entre quadros. `speed` 50 é a velocidade normal, 100 o dobro e 0
@@ -77,7 +104,8 @@ efeitos. Com `none`, é `intensity / 100`.
 - **Flashes:** gradiente e luz, que cobrem áreas grandes, dividem um
   `FlashLimiter`. A energia deles só sobe rápido em janelas de 100 ms, com ao
   menos 334 ms entre inícios (no máximo 3 por segundo). Fora delas, sobe até 0,3
-  por segundo. Cair é livre. Vale na partida e na prévia e não pode ser
+  por segundo. Cair é livre. A presença entra antes do limite, então um corte
+  seco também obedece a ele. Vale na partida e na prévia e não pode ser
   desligado. Um efeito novo que cubra a tela precisa passar por ele.
 - **Falha:** um erro ao desenhar desliga os efeitos até o fim da partida, e o
   jogo continua.
@@ -88,8 +116,8 @@ O seletor **Efeitos visuais** da tela inicial fica salvo em `localStorage`
 (`soundstep.effects`) e vale na partida, no Modo Treino e no Testar do cursor:
 
 - **Completos** (`full`): como o criador montou;
-- **Reduzidos** (`reduced`): só gradiente e partículas, sem reação e com metade
-  da velocidade e da opacidade;
+- **Reduzidos** (`reduced`): só gradiente e partículas, nos mesmos trechos, sem
+  reação e com metade da velocidade e da opacidade;
 - **Desligados** (`off`): nenhum efeito.
 
 Sem valor salvo válido, vale Reduzidos se o sistema pede menos movimento
@@ -98,13 +126,21 @@ Sem valor salvo válido, vale Reduzidos se o sistema pede menos movimento
 ## Área Visual do editor
 
 - **Presets:** Brasa, Pulso, Espectro e Palco. Aplicar um troca todas as
-  camadas, sem confirmação.
+  camadas, com os trechos delas, sem confirmação.
 - **Camadas:** adicionar (entra na frente), remover, mudar a ordem e ajustar.
   Cada ação é um passo de desfazer, e arrastar um controle conta como um só, ao
-  soltar.
+  soltar. Com 16 camadas, **Adicionar** fica desabilitado.
+- **Camada nova:** vale para a música toda. Se isso passar de 6 ao mesmo tempo,
+  nasce com um trecho no cursor; se ainda passar, é recusada.
+- **Trechos:** **Criar trecho no cursor**, ou direto na timeline
+  ([`chart-editor.md`](./chart-editor.md#trechos-de-efeitos)). Com um trecho
+  selecionado, a camada mostra início, fim e os controles **Entrada** e
+  **Saída** (0 a 5000 ms, de 50 em 50).
 - **Prévia:** mostra os efeitos na posição do cursor, sempre no modo Completos,
   e simula um jogador que faz Perfect em tudo. O erro só aparece no Testar do
   cursor.
+- **Fora de trecho:** uma camada sem presença na posição do cursor mostra "Não
+  aparece neste ponto da música".
 - **Sem BPM:** uma camada que reage à batida mostra "Sem BPM, esta camada não
   reage à batida".
 - Durante a gravação, a área fica desabilitada.
@@ -114,7 +150,9 @@ Sem valor salvo válido, vale Reduzidos se o sistema pede menos movimento
 ## Referências
 
 - Formato e validação: [`src/core/visual/format.ts`](../../../src/core/visual/format.ts)
-- Níveis e energia: [`src/core/visual/reaction.ts`](../../../src/core/visual/reaction.ts)
+- Edição dos trechos: [`src/core/visual/clips.ts`](../../../src/core/visual/clips.ts)
+- Limites das camadas e dos trechos: [`src/core/visual/limits.ts`](../../../src/core/visual/limits.ts)
+- Níveis, presença e energia: [`src/core/visual/reaction.ts`](../../../src/core/visual/reaction.ts)
 - Geometria de cada efeito: [`src/core/visual/scene.ts`](../../../src/core/visual/scene.ts)
 - Limite de flashes: [`src/core/visual/flash.ts`](../../../src/core/visual/flash.ts)
 - Fundo da pista: [`src/core/visual/backdrop.ts`](../../../src/core/visual/backdrop.ts)

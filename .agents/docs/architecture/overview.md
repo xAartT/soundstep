@@ -18,7 +18,7 @@ mantêm o jogo sincronizado com o áudio.
 src/
 ├── core/                 lógica pura, sem DOM nem áudio: toda regra de negócio
 │   ├── *.ts              formato do chart, julgamento, relógio, offset, metrônomo, treino, calibração, tema
-│   ├── visual/           efeitos visuais: formato, reação, geometria, limite de flashes, presets
+│   ├── visual/           efeitos visuais: formato, trechos, reação, geometria, limite de flashes, presets
 │   └── editor/           rascunho, passadas de gravação, edição, histórico, exportação
 ├── components/
 │   ├── ui/               peças visuais reutilizáveis, sem regra de jogo
